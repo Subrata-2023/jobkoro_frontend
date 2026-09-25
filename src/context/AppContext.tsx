@@ -63,19 +63,138 @@ const defaultFilter: PublicJobFilter = {
   minSalary: 0,
 };
 
+interface ParsedRoute {
+  portalMode: PortalMode;
+  publicPage: PublicPage;
+  selectedJobId: string | null;
+  adminModule: string;
+}
+
+export const parseRouteFromUrl = (): ParsedRoute => {
+  if (typeof window === 'undefined') {
+    return { portalMode: 'public', publicPage: 'home', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  let path = window.location.pathname || '/';
+  const hash = window.location.hash;
+
+  if (hash && hash.startsWith('#/')) {
+    path = hash.replace('#', '');
+  }
+
+  const cleanPath = path.endsWith('/') && path.length > 1 ? path.slice(0, -1) : path;
+  const lowerPath = cleanPath.toLowerCase();
+
+  if (lowerPath.startsWith('/admin')) {
+    const parts = cleanPath.split('/');
+    const mod = parts[2] || 'dashboard';
+    return {
+      portalMode: 'admin',
+      publicPage: 'home',
+      selectedJobId: null,
+      adminModule: mod,
+    };
+  }
+
+  if (lowerPath === '/jobs') {
+    return { portalMode: 'public', publicPage: 'jobs', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath.startsWith('/job/')) {
+    const id = cleanPath.replace(/^\/job\//i, '').toUpperCase();
+    return { portalMode: 'public', publicPage: 'job_detail', selectedJobId: id, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/about') {
+    return { portalMode: 'public', publicPage: 'about', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/contact') {
+    return { portalMode: 'public', publicPage: 'contact', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/career-advice') {
+    return { portalMode: 'public', publicPage: 'career_advice', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/privacy-policy' || lowerPath === '/privacy') {
+    return { portalMode: 'public', publicPage: 'privacy', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/terms-of-service' || lowerPath === '/terms') {
+    return { portalMode: 'public', publicPage: 'terms', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/faq') {
+    return { portalMode: 'public', publicPage: 'faq', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/candidate-dashboard') {
+    return { portalMode: 'public', publicPage: 'candidate_dashboard', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/employer-dashboard') {
+    return { portalMode: 'public', publicPage: 'employer_dashboard', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/companies') {
+    return { portalMode: 'public', publicPage: 'companies', selectedJobId: null, adminModule: 'dashboard' };
+  }
+
+  return { portalMode: 'public', publicPage: 'home', selectedJobId: null, adminModule: 'dashboard' };
+};
+
+const getPathFromState = (
+  mode: PortalMode,
+  page: PublicPage,
+  jobId: string | null,
+  activeModule: string
+): string => {
+  if (mode === 'admin') {
+    return `/admin/${activeModule || 'dashboard'}`;
+  }
+  switch (page) {
+    case 'jobs':
+      return '/jobs';
+    case 'job_detail':
+      return jobId ? `/job/${jobId.toLowerCase()}` : '/jobs';
+    case 'about':
+      return '/about';
+    case 'contact':
+      return '/contact';
+    case 'career_advice':
+      return '/career-advice';
+    case 'privacy':
+      return '/privacy-policy';
+    case 'terms':
+      return '/terms-of-service';
+    case 'faq':
+      return '/faq';
+    case 'candidate_dashboard':
+      return '/candidate-dashboard';
+    case 'employer_dashboard':
+      return '/employer-dashboard';
+    case 'companies':
+      return '/companies';
+    case 'home':
+    default:
+      return '/';
+  }
+};
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const initialRoute = React.useMemo(() => parseRouteFromUrl(), []);
+
   const [theme, setTheme] = useState<ThemeMode>('dark');
-  const [portalMode, setPortalModeState] = useState<PortalMode>(() => {
-    return (localStorage.getItem('jobkoro_portal_mode') as PortalMode) || 'public';
-  });
-  const [publicPage, setPublicPageState] = useState<PublicPage>('home');
-  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [portalMode, setPortalModeState] = useState<PortalMode>(initialRoute.portalMode);
+  const [publicPage, setPublicPageState] = useState<PublicPage>(initialRoute.publicPage);
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(initialRoute.selectedJobId);
   const [publicFilter, setPublicFilter] = useState<PublicJobFilter>(defaultFilter);
   const [navigation, setNavigation] = useState<NavigationState>({
-    activeModule: 'dashboard',
-    activeSubModule: 'dashboard',
+    activeModule: initialRoute.adminModule || 'dashboard',
+    activeSubModule: initialRoute.adminModule || 'dashboard',
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -162,125 +281,39 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     localStorage.setItem('jobkoro_saved_jobs', JSON.stringify(savedJobIds));
   }, [savedJobIds]);
 
-  // Sync state to HTML5 Path Slugs (e.g. / for home, /jobs for find jobs)
+  const isFirstRender = React.useRef(true);
+
+  // Sync state to HTML5 Path Slugs
   useEffect(() => {
-    let targetPath = '/';
-    if (portalMode === 'admin') {
-      targetPath = `/admin/${navigation.activeModule}`;
-    } else {
-      switch (publicPage) {
-        case 'jobs':
-          targetPath = '/jobs';
-          break;
-        case 'job_detail':
-          targetPath = selectedJobId ? `/job/${selectedJobId.toLowerCase()}` : '/jobs';
-          break;
-        case 'about':
-          targetPath = '/about';
-          break;
-        case 'contact':
-          targetPath = '/contact';
-          break;
-        case 'career_advice':
-          targetPath = '/career-advice';
-          break;
-        case 'privacy':
-          targetPath = '/privacy-policy';
-          break;
-        case 'terms':
-          targetPath = '/terms-of-service';
-          break;
-        case 'faq':
-          targetPath = '/faq';
-          break;
-        case 'candidate_dashboard':
-          targetPath = '/candidate-dashboard';
-          break;
-        case 'employer_dashboard':
-          targetPath = '/employer-dashboard';
-          break;
-        case 'companies':
-          targetPath = '/companies';
-          break;
-        case 'home':
-        default:
-          targetPath = '/';
-          break;
+    const targetPath = getPathFromState(portalMode, publicPage, selectedJobId, navigation.activeModule);
+
+    // On initial mount, preserve current browser URL and do not overwrite history
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      if (window.location.hash && window.location.hash.startsWith('#/')) {
+        window.history.replaceState(null, '', targetPath);
       }
+      return;
     }
 
-    if (window.location.pathname !== targetPath) {
+    if (window.location.pathname.toLowerCase() !== targetPath.toLowerCase()) {
       window.history.pushState(null, '', targetPath);
     }
   }, [portalMode, publicPage, selectedJobId, navigation.activeModule]);
 
-  // Sync state from URL on initial load and browser back/forward (popstate)
+  // Sync state from URL on browser back/forward (popstate and hashchange)
   useEffect(() => {
     const handleUrlSync = () => {
-      const path = window.location.pathname;
-      const hash = window.location.hash;
-
-      // Convert legacy hash format (#/jobs) if entered manually
-      if (hash && hash.startsWith('#/')) {
-        const hashPath = hash.replace('#', '');
-        window.history.replaceState(null, '', hashPath);
-        syncFromPath(hashPath);
-        return;
-      }
-
-      syncFromPath(path);
+      const route = parseRouteFromUrl();
+      setPortalModeState(route.portalMode);
+      setPublicPageState(route.publicPage);
+      setSelectedJobId(route.selectedJobId);
+      setNavigation({
+        activeModule: route.adminModule || 'dashboard',
+        activeSubModule: route.adminModule || 'dashboard',
+      });
     };
 
-    const syncFromPath = (path: string) => {
-      const cleanPath = path.endsWith('/') && path.length > 1 ? path.slice(0, -1) : path;
-
-      if (!cleanPath || cleanPath === '/' || cleanPath === '/home') {
-        setPortalModeState('public');
-        setPublicPageState('home');
-      } else if (cleanPath.startsWith('/admin')) {
-        const parts = cleanPath.split('/');
-        const mod = parts[2] || 'dashboard';
-        setPortalModeState('admin');
-        setNavigation({ activeModule: mod, activeSubModule: mod });
-      } else if (cleanPath === '/jobs') {
-        setPortalModeState('public');
-        setPublicPageState('jobs');
-      } else if (cleanPath.startsWith('/job/')) {
-        const idOrSlug = cleanPath.replace('/job/', '').toUpperCase();
-        setPortalModeState('public');
-        setPublicPageState('job_detail');
-        setSelectedJobId(idOrSlug);
-      } else if (cleanPath === '/about') {
-        setPortalModeState('public');
-        setPublicPageState('about');
-      } else if (cleanPath === '/contact') {
-        setPortalModeState('public');
-        setPublicPageState('contact');
-      } else if (cleanPath === '/career-advice') {
-        setPortalModeState('public');
-        setPublicPageState('career_advice');
-      } else if (cleanPath === '/privacy-policy') {
-        setPortalModeState('public');
-        setPublicPageState('privacy');
-      } else if (cleanPath === '/terms-of-service') {
-        setPortalModeState('public');
-        setPublicPageState('terms');
-      } else if (cleanPath === '/faq') {
-        setPortalModeState('public');
-        setPublicPageState('faq');
-      } else if (cleanPath === '/candidate-dashboard') {
-        setPortalModeState('public');
-        setPublicPageState('candidate_dashboard');
-      } else if (cleanPath === '/employer-dashboard') {
-        setPortalModeState('public');
-        setPublicPageState('employer_dashboard');
-      } else if (cleanPath === '/companies') {
-        setPortalModeState('public');
-        setPublicPageState('companies');
-      }
-    };
-
-    handleUrlSync();
     window.addEventListener('popstate', handleUrlSync);
     window.addEventListener('hashchange', handleUrlSync);
     return () => {
@@ -295,6 +328,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const setPublicPage = (page: PublicPage) => {
+    setPortalModeState('public');
+    localStorage.setItem('jobkoro_portal_mode', 'public');
     setPublicPageState(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

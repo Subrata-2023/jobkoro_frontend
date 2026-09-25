@@ -28,7 +28,7 @@ export const PublicJobDetailView: React.FC = () => {
   const [expectedSalary, setExpectedSalary] = useState(currentUser?.expectedSalary || '₹14,00,000 / yr');
   const [coverNote, setCoverNote] = useState('');
 
-  const targetJob = jobs.find((j) => j.id === selectedJobId) || jobs[0];
+  const targetJob = jobs.find((j) => j.id.toLowerCase() === selectedJobId?.toLowerCase()) || jobs[0];
 
   const isSaved = savedJobIds.includes(targetJob.id);
   const hasApplied = applications.some((a) => a.jobId === targetJob.id && (a.candidateEmail === currentUser?.email || a.candidateName === currentUser?.name));
