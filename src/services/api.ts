@@ -1,6 +1,8 @@
 // Central REST API service configured for Laravel Backend (http://localhost:8000/api)
 
-const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000/api';
+//const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000/api';
+const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'https://api.jobkoro.com/api';
+
 
 export const sanitizeRupeeSymbol = (obj: any, keyName?: string): any => {
   if (typeof obj === 'string') {
