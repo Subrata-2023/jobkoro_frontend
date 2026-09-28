@@ -1,8 +1,4 @@
-// Central REST API service configured for Laravel Backend (http://localhost:8000/api)
-
-//const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000/api';
-const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'https://api.jobkoro.com/api';
-
+const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
 export const sanitizeRupeeSymbol = (obj: any, keyName?: string): any => {
   if (typeof obj === 'string') {
@@ -32,9 +28,13 @@ export const apiRequest = async <T>(
   const token = localStorage.getItem('kormosathi_admin_token');
 
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
     'Accept': 'application/json',
   };
+
+  const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
+  if (!isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
@@ -44,7 +44,7 @@ export const apiRequest = async <T>(
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method,
       headers,
-      body: data ? JSON.stringify(data) : undefined,
+      body: data ? (isFormData ? data : JSON.stringify(data)) : undefined,
     });
 
     if (!response.ok) {
@@ -85,10 +85,44 @@ export const api = {
   boostJob: (id: string) => apiRequest(`/jobs/${id}/boost`, 'POST'),
   renewJob: (id: string) => apiRequest(`/jobs/${id}/renew`, 'POST'),
 
-  // Applications resource
-  getApplications: () => apiRequest('/applications'),
-  updateApplicationStatus: (id: string, status: string, notes?: string) =>
-    apiRequest(`/applications/${id}/status`, 'PUT', { status, notes }),
+  // Applications resource & Pipeline
+  getApplications: (status?: string, search?: string) => {
+    const params = new URLSearchParams();
+    if (status && status !== 'app_all') params.append('status', status);
+    if (search) params.append('search', search);
+    const queryString = params.toString() ? `?${params.toString()}` : '';
+    return apiRequest(`/applications${queryString}`);
+  },
+  getApplicationCounts: () => apiRequest<{
+    all: number;
+    new: number;
+    shortlisted: number;
+    interview: number;
+    selected: number;
+    rejected: number;
+  }>('/applications/counts'),
+  getApplication: (id: string) => {
+    const cleanId = id.replace(/^APP-/, '');
+    return apiRequest(`/applications/${cleanId}`);
+  },
+  createApplication: (data: any) => apiRequest('/applications', 'POST', data),
+  updateApplication: (id: string, data: any) => {
+    const cleanId = id.replace(/^APP-/, '');
+    return apiRequest(`/applications/${cleanId}`, 'POST', data);
+  },
+  deleteApplication: (id: string) => {
+    const cleanId = id.replace(/^APP-/, '');
+    return apiRequest(`/applications/${cleanId}`, 'DELETE');
+  },
+  uploadResume: (file: File) => {
+    const formData = new FormData();
+    formData.append('resume', file);
+    return apiRequest<{ message: string; url: string; fileName: string; filePath: string }>('/applications/upload-resume', 'POST', formData);
+  },
+  updateApplicationStatus: (id: string, status: string, notes?: string) => {
+    const cleanId = id.replace(/^APP-/, '');
+    return apiRequest(`/applications/${cleanId}/status`, 'PUT', { status, notes });
+  },
 
   // Master Data resource
   getMasterData: (type: string) => apiRequest(`/master-data/${type}`),

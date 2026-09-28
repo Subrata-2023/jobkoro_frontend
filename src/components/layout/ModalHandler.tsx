@@ -3,7 +3,25 @@ import { useApp } from '../../context/AppContext';
 import { useData } from '../../context/DataContext';
 import { Modal } from '../ui/Modal';
 import { Badge } from '../ui/Badge';
-import { FileText, Trash2, AlertTriangle } from 'lucide-react';
+import {
+  FileText,
+  Trash2,
+  AlertTriangle,
+  ExternalLink,
+  Calendar,
+  CheckCircle2,
+  Edit3,
+  Briefcase,
+  Mail,
+  Phone,
+  Upload,
+  Loader2,
+  DollarSign,
+  User,
+  XCircle,
+  FileCheck,
+  Building,
+} from 'lucide-react';
 
 export const ModalHandler: React.FC = () => {
   const { selectedModalItem, setSelectedModalItem, modalType, setModalType, navigation } = useApp();
@@ -18,6 +36,12 @@ export const ModalHandler: React.FC = () => {
     addJob,
     updateJob,
     approveJob,
+    jobs,
+    addApplication,
+    updateApplication,
+    deleteApplication,
+    updateApplicationStatus,
+    uploadResume,
     addMasterItem,
     updateMasterItem,
     deleteMasterItem,
@@ -27,6 +51,9 @@ export const ModalHandler: React.FC = () => {
   const [formData, setFormData] = useState<any>({});
   const [reason, setReason] = useState<string>('');
   const [step, setStep] = useState<number>(1);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [resumeUploading, setResumeUploading] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const handleClose = () => {
     setModalType(null);
@@ -34,6 +61,9 @@ export const ModalHandler: React.FC = () => {
     setFormData({});
     setReason('');
     setStep(1);
+    setResumeFile(null);
+    setResumeUploading(false);
+    setIsSubmitting(false);
   };
 
   if (!modalType) return null;
@@ -1072,6 +1102,693 @@ export const ModalHandler: React.FC = () => {
             >
               Confirm Delete
             </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* ----------------- APPLICATION MODALS ----------------- */}
+
+      {/* VIEW APPLICATION MODAL */}
+      {modalType === 'view_application' && selectedModalItem && (
+        <Modal isOpen={true} onClose={handleClose} title="Job Application Review" subtitle={`Application: ${selectedModalItem.id}`}>
+          <div className="space-y-4">
+            {/* Candidate Header Profile Card */}
+            <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <img
+                src={selectedModalItem.candidateAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150'}
+                alt={selectedModalItem.candidateName}
+                className="w-16 h-16 rounded-2xl object-cover ring-2 ring-indigo-500/30 shadow-md"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150';
+                }}
+              />
+              <div className="flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-base font-extrabold text-white">{selectedModalItem.candidateName}</h3>
+                  {selectedModalItem.status === 'New' && <Badge variant="emerald">New Submission</Badge>}
+                  {selectedModalItem.status === 'Shortlisted' && <Badge variant="amber">Shortlisted</Badge>}
+                  {selectedModalItem.status === 'Interview' && <Badge variant="cyan">Interview Stage</Badge>}
+                  {selectedModalItem.status === 'Selected' && <Badge variant="indigo">Selected / Hired</Badge>}
+                  {selectedModalItem.status === 'Rejected' && <Badge variant="rose">Rejected</Badge>}
+                </div>
+                <div className="flex items-center gap-3 text-xs text-slate-400 mt-1 flex-wrap">
+                  <span className="flex items-center gap-1"><Mail className="w-3.5 h-3.5 text-slate-500" /> {selectedModalItem.candidateEmail}</span>
+                  {selectedModalItem.candidatePhone && (
+                    <span className="flex items-center gap-1"><Phone className="w-3.5 h-3.5 text-slate-500" /> {selectedModalItem.candidatePhone}</span>
+                  )}
+                  <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-slate-500" /> Applied: {selectedModalItem.appliedDate}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Position & Compensation Card */}
+            <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-slate-500 flex items-center gap-1">
+                  <Briefcase className="w-3 h-3 text-indigo-400" /> Applied Role
+                </span>
+                <p className="font-bold text-slate-200 mt-0.5">{selectedModalItem.jobTitle}</p>
+                <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
+                  <Building className="w-3 h-3 text-slate-500" /> {selectedModalItem.company}
+                </p>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-bold text-slate-500 flex items-center gap-1">
+                  <DollarSign className="w-3 h-3 text-emerald-400" /> Experience & Compensation
+                </span>
+                <p className="font-bold text-slate-200 mt-0.5">{selectedModalItem.experience}</p>
+                <p className="text-[11px] text-emerald-400 font-bold mt-0.5">Expected: {selectedModalItem.expectedSalary}</p>
+              </div>
+            </div>
+
+            {/* Resume Document Box */}
+            <div className="p-3.5 rounded-xl bg-indigo-950/20 border border-indigo-500/20">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h5 className="font-bold text-xs text-white">Candidate Resume Document</h5>
+                    <p className="text-[11px] text-slate-400">Attached PDF/Document for Recruiter Evaluation</p>
+                  </div>
+                </div>
+                {selectedModalItem.resumeUrl ? (
+                  <a
+                    href={selectedModalItem.resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1 shadow-md shadow-indigo-600/30 transition-all hover:scale-105"
+                  >
+                    <span>View Resume</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                ) : (
+                  <span className="text-xs text-slate-500 italic">No resume attached</span>
+                )}
+              </div>
+            </div>
+
+            {/* Cover Note */}
+            {selectedModalItem.coverNote && (
+              <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+                <h5 className="text-[11px] uppercase font-bold text-slate-400 mb-1">Candidate Cover Note</h5>
+                <p className="text-xs text-slate-300 leading-relaxed italic whitespace-pre-line">
+                  "{selectedModalItem.coverNote}"
+                </p>
+              </div>
+            )}
+
+            {/* Stage Quick Movement Controls */}
+            <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+              <span className="text-[10px] uppercase font-bold text-slate-400">Change Pipeline Stage</span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={() => {
+                    updateApplicationStatus(selectedModalItem.id, 'New');
+                    setSelectedModalItem({ ...selectedModalItem, status: 'New' });
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                    selectedModalItem.status === 'New'
+                      ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
+                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-emerald-400 hover:border-emerald-500/30'
+                  }`}
+                >
+                  New
+                </button>
+                <button
+                  onClick={() => {
+                    updateApplicationStatus(selectedModalItem.id, 'Shortlisted');
+                    setSelectedModalItem({ ...selectedModalItem, status: 'Shortlisted' });
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                    selectedModalItem.status === 'Shortlisted'
+                      ? 'bg-amber-600 text-white border-amber-500 shadow-sm'
+                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-amber-400 hover:border-amber-500/30'
+                  }`}
+                >
+                  Shortlist
+                </button>
+                <button
+                  onClick={() => {
+                    setModalType('schedule_interview');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                    selectedModalItem.status === 'Interview'
+                      ? 'bg-cyan-600 text-white border-cyan-500 shadow-sm'
+                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-cyan-400 hover:border-cyan-500/30'
+                  }`}
+                >
+                  Schedule Interview
+                </button>
+                <button
+                  onClick={() => {
+                    setModalType('select_candidate');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                    selectedModalItem.status === 'Selected'
+                      ? 'bg-purple-600 text-white border-purple-500 shadow-sm'
+                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-purple-400 hover:border-purple-500/30'
+                  }`}
+                >
+                  Hire Candidate
+                </button>
+                <button
+                  onClick={() => {
+                    updateApplicationStatus(selectedModalItem.id, 'Rejected');
+                    setSelectedModalItem({ ...selectedModalItem, status: 'Rejected' });
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                    selectedModalItem.status === 'Rejected'
+                      ? 'bg-rose-600 text-white border-rose-500 shadow-sm'
+                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-rose-400 hover:border-rose-500/30'
+                  }`}
+                >
+                  Decline
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Bottom Actions */}
+            <div className="flex items-center justify-between gap-2 pt-4 border-t border-slate-800">
+              <button
+                onClick={() => {
+                  setModalType('delete_application');
+                }}
+                className="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs border border-rose-500/30 flex items-center gap-1.5 transition-all"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setFormData({
+                      candidateName: selectedModalItem.candidateName,
+                      candidateEmail: selectedModalItem.candidateEmail,
+                      candidatePhone: selectedModalItem.candidatePhone || '',
+                      jobId: selectedModalItem.jobId,
+                      jobTitle: selectedModalItem.jobTitle,
+                      company: selectedModalItem.company,
+                      experience: selectedModalItem.experience,
+                      expectedSalary: selectedModalItem.expectedSalary,
+                      status: selectedModalItem.status,
+                      resumeUrl: selectedModalItem.resumeUrl || '',
+                      coverNote: selectedModalItem.coverNote || '',
+                    });
+                    setModalType('edit_application');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 font-bold text-xs border border-indigo-500/30 flex items-center gap-1.5 transition-all"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit Application</span>
+                </button>
+                <button
+                  onClick={handleClose}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* ADD / EDIT APPLICATION MODAL */}
+      {(modalType === 'add_application' || modalType === 'edit_application') && (
+        <Modal
+          isOpen={true}
+          onClose={handleClose}
+          title={modalType === 'add_application' ? 'Add Candidate Job Application' : `Edit Application (${formData.candidateName || selectedModalItem?.candidateName})`}
+          subtitle={modalType === 'add_application' ? 'Create new candidate submission directly in MySQL database' : `ID: ${selectedModalItem?.id}`}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setIsSubmitting(true);
+              try {
+                let uploadedResumeUrl = formData.resumeUrl || selectedModalItem?.resumeUrl || '';
+
+                // If user selected a new file, upload it first
+                if (resumeFile) {
+                  setResumeUploading(true);
+                  const uploadRes = await uploadResume(resumeFile);
+                  if (uploadRes && uploadRes.url) {
+                    uploadedResumeUrl = uploadRes.url;
+                  }
+                  setResumeUploading(false);
+                }
+
+                const selectedJob = jobs.find((j) => j.id === (formData.jobId || selectedModalItem?.jobId)) || jobs[0];
+
+                const payload: any = {
+                  candidateName: formData.candidateName || (modalType === 'edit_application' ? selectedModalItem?.candidateName : 'New Applicant'),
+                  candidateEmail: formData.candidateEmail || (modalType === 'edit_application' ? selectedModalItem?.candidateEmail : 'applicant@example.com'),
+                  candidatePhone: formData.candidatePhone ?? (modalType === 'edit_application' ? selectedModalItem?.candidatePhone : ''),
+                  jobId: formData.jobId || selectedModalItem?.jobId || selectedJob?.id || 'JOB-1',
+                  jobTitle: selectedJob ? selectedJob.title : (formData.jobTitle || selectedModalItem?.jobTitle || 'Full Stack Developer'),
+                  company: selectedJob ? selectedJob.company : (formData.company || selectedModalItem?.company || 'TechCorp Digital India'),
+                  experience: formData.experience || (modalType === 'edit_application' ? selectedModalItem?.experience : '3 Years Exp'),
+                  expectedSalary: formData.expectedSalary || (modalType === 'edit_application' ? selectedModalItem?.expectedSalary : '₹12,00,000 / yr'),
+                  status: formData.status || selectedModalItem?.status || 'New',
+                  coverNote: formData.coverNote ?? selectedModalItem?.coverNote ?? '',
+                  resumeUrl: uploadedResumeUrl || 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+                };
+
+                if (modalType === 'add_application') {
+                  await addApplication(payload);
+                } else {
+                  await updateApplication(selectedModalItem.id, payload);
+                }
+                handleClose();
+              } catch (err) {
+                console.error('Failed to submit application form:', err);
+              } finally {
+                setIsSubmitting(false);
+                setResumeUploading(false);
+              }
+            }}
+            className="space-y-4 text-xs"
+          >
+            {/* Candidate Identity */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                  Candidate Full Name <span className="text-rose-400">*</span>
+                </label>
+                <div className="relative">
+                  <User className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-3" />
+                  <input
+                    type="text"
+                    required
+                    defaultValue={formData.candidateName ?? selectedModalItem?.candidateName ?? ''}
+                    onChange={(e) => setFormData({ ...formData, candidateName: e.target.value })}
+                    placeholder="e.g. Aarav Sharma"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                  Email Address <span className="text-rose-400">*</span>
+                </label>
+                <div className="relative">
+                  <Mail className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-3" />
+                  <input
+                    type="email"
+                    required
+                    defaultValue={formData.candidateEmail ?? selectedModalItem?.candidateEmail ?? ''}
+                    onChange={(e) => setFormData({ ...formData, candidateEmail: e.target.value })}
+                    placeholder="e.g. candidate@example.com"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Phone & Job Selection */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Mobile / Contact Phone</label>
+                <div className="relative">
+                  <Phone className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-3" />
+                  <input
+                    type="text"
+                    defaultValue={formData.candidatePhone ?? selectedModalItem?.candidatePhone ?? ''}
+                    onChange={(e) => setFormData({ ...formData, candidatePhone: e.target.value })}
+                    placeholder="e.g. +91 98765 43210"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                  Applied Job Position <span className="text-rose-400">*</span>
+                </label>
+                <select
+                  defaultValue={formData.jobId || selectedModalItem?.jobId || jobs[0]?.id || ''}
+                  onChange={(e) => setFormData({ ...formData, jobId: e.target.value })}
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500"
+                >
+                  {jobs.map((job) => (
+                    <option key={job.id} value={job.id}>
+                      {job.title} ({job.company})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Experience, Expected Salary, Stage */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Total Experience</label>
+                <input
+                  type="text"
+                  defaultValue={formData.experience ?? selectedModalItem?.experience ?? '3 Years Exp'}
+                  onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
+                  placeholder="e.g. 4 Years Exp"
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Expected Salary</label>
+                <input
+                  type="text"
+                  defaultValue={formData.expectedSalary ?? selectedModalItem?.expectedSalary ?? '₹12,00,000 / yr'}
+                  onChange={(e) => setFormData({ ...formData, expectedSalary: e.target.value })}
+                  placeholder="e.g. ₹15,00,000 / yr"
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Pipeline Stage</label>
+                <select
+                  defaultValue={formData.status || selectedModalItem?.status || 'New'}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500"
+                >
+                  <option value="New">New</option>
+                  <option value="Shortlisted">Shortlisted</option>
+                  <option value="Interview">Interview</option>
+                  <option value="Selected">Selected / Hired</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+            </div>
+
+            {/* RESUME UPLOAD SECTION */}
+            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
+              <label className="block text-[11px] font-bold text-slate-300">
+                Upload Candidate Resume (PDF, DOC, DOCX)
+              </label>
+
+              <div className="flex flex-col sm:flex-row items-center gap-3">
+                <label className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 font-bold border border-indigo-500/30 cursor-pointer flex items-center justify-center gap-2 transition-all">
+                  <Upload className="w-4 h-4 text-indigo-400" />
+                  <span>Choose Resume File</span>
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        setResumeFile(e.target.files[0]);
+                      }
+                    }}
+                  />
+                </label>
+
+                {resumeFile ? (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs">
+                    <FileCheck className="w-4 h-4" />
+                    <span className="font-semibold">{resumeFile.name} ({(resumeFile.size / 1024).toFixed(1)} KB)</span>
+                    <button
+                      type="button"
+                      onClick={() => setResumeFile(null)}
+                      className="ml-1 text-slate-400 hover:text-rose-400"
+                      title="Clear file"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-[11px] text-slate-400">
+                    {formData.resumeUrl || selectedModalItem?.resumeUrl
+                      ? `Current resume: ${(formData.resumeUrl || selectedModalItem?.resumeUrl || '').split('/').pop()}`
+                      : 'Max file size 10MB (Stored in Laravel backend storage)'}
+                  </span>
+                )}
+              </div>
+
+              {/* Or direct URL */}
+              <div className="pt-2 border-t border-slate-800/80">
+                <span className="text-[10px] text-slate-500 block mb-1">Or direct Resume document URL:</span>
+                <input
+                  type="url"
+                  defaultValue={formData.resumeUrl ?? selectedModalItem?.resumeUrl ?? ''}
+                  onChange={(e) => setFormData({ ...formData, resumeUrl: e.target.value })}
+                  placeholder="https://example.com/resumes/candidate.pdf"
+                  className="w-full p-2 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-300 outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+
+            {/* Cover Note */}
+            <div>
+              <label className="block text-[11px] font-bold text-slate-300 mb-1">Cover Letter / Recruiter Note</label>
+              <textarea
+                rows={3}
+                defaultValue={formData.coverNote ?? selectedModalItem?.coverNote ?? ''}
+                onChange={(e) => setFormData({ ...formData, coverNote: e.target.value })}
+                placeholder="Candidate background notes, strengths, reason for application..."
+                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500 resize-none"
+              ></textarea>
+            </div>
+
+            {/* Submit & Cancel */}
+            <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting || resumeUploading}
+                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50"
+              >
+                {isSubmitting || resumeUploading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{resumeUploading ? 'Uploading Resume...' : 'Saving...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{modalType === 'add_application' ? 'Create Application' : 'Save Changes'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* SCHEDULE INTERVIEW MODAL */}
+      {modalType === 'schedule_interview' && selectedModalItem && (
+        <Modal
+          isOpen={true}
+          onClose={handleClose}
+          title="Schedule Candidate Interview"
+          subtitle={`Candidate: ${selectedModalItem.candidateName} • Job: ${selectedModalItem.jobTitle}`}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setIsSubmitting(true);
+              const interviewDate = formData.interviewDate || new Date(Date.now() + 86400000).toISOString().slice(0, 16);
+              const interviewType = formData.interviewType || 'Technical Assessment Round (Google Meet)';
+              const notes = `Interview scheduled for ${interviewDate} (${interviewType}). ${formData.interviewNotes || ''}`;
+              
+              await updateApplicationStatus(selectedModalItem.id, 'Interview', notes);
+              setIsSubmitting(false);
+              handleClose();
+            }}
+            className="space-y-4 text-xs"
+          >
+            <div className="p-3 rounded-xl bg-cyan-950/20 border border-cyan-500/20 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-cyan-500/20 text-cyan-400">
+                <Calendar className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="font-bold text-white text-xs">{selectedModalItem.candidateName}</h4>
+                <p className="text-[11px] text-cyan-400">{selectedModalItem.jobTitle} • {selectedModalItem.company}</p>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                Interview Appointment Date & Time <span className="text-rose-400">*</span>
+              </label>
+              <input
+                type="datetime-local"
+                required
+                defaultValue={new Date(Date.now() + 86400000).toISOString().slice(0, 16)}
+                onChange={(e) => setFormData({ ...formData, interviewDate: e.target.value })}
+                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-300 mb-1">Interview Round / Mode</label>
+              <select
+                defaultValue="Technical Assessment Round (Google Meet)"
+                onChange={(e) => setFormData({ ...formData, interviewType: e.target.value })}
+                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-cyan-500"
+              >
+                <option value="Technical Assessment Round (Google Meet)">Technical Assessment Round (Google Meet)</option>
+                <option value="HR Screening Call (Telephonic)">HR Screening Call (Telephonic)</option>
+                <option value="System Design & Architecture (Zoom)">System Design & Architecture (Zoom)</option>
+                <option value="Final Management & Culture Fit (In-Person)">Final Management & Culture Fit (In-Person)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-300 mb-1">Interviewer & Meeting Instructions</label>
+              <textarea
+                rows={3}
+                placeholder="Add meeting link (e.g. meet.google.com/abc-xyz) and interviewer notes..."
+                onChange={(e) => setFormData({ ...formData, interviewNotes: e.target.value })}
+                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-cyan-500 resize-none"
+              ></textarea>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <button type="button" onClick={handleClose} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold flex items-center gap-1.5 shadow-lg shadow-cyan-600/30 disabled:opacity-50"
+              >
+                <Calendar className="w-4 h-4" />
+                <span>Confirm & Schedule Interview</span>
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* SELECT & HIRE CANDIDATE MODAL */}
+      {modalType === 'select_candidate' && selectedModalItem && (
+        <Modal
+          isOpen={true}
+          onClose={handleClose}
+          title="Offer Position & Hire Candidate"
+          subtitle={`Candidate: ${selectedModalItem.candidateName} • Job: ${selectedModalItem.jobTitle}`}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setIsSubmitting(true);
+              const ctc = formData.offeredCtc || selectedModalItem.expectedSalary;
+              const notes = `Selected candidate for hire. Offered CTC: ${ctc}. Tentative joining: ${formData.joiningDate || 'Immediate'}. ${formData.offerNotes || ''}`;
+              
+              await updateApplicationStatus(selectedModalItem.id, 'Selected', notes);
+              setIsSubmitting(false);
+              handleClose();
+            }}
+            className="space-y-4 text-xs"
+          >
+            <div className="p-3.5 rounded-xl bg-purple-950/20 border border-purple-500/20 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-purple-600/20 text-purple-400">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="font-bold text-white text-xs">{selectedModalItem.candidateName}</h4>
+                <p className="text-[11px] text-purple-400 font-semibold">{selectedModalItem.jobTitle} • {selectedModalItem.company}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Offered Annual CTC</label>
+                <input
+                  type="text"
+                  defaultValue={selectedModalItem.expectedSalary || '₹14,50,000 / yr'}
+                  onChange={(e) => setFormData({ ...formData, offeredCtc: e.target.value })}
+                  placeholder="e.g. ₹16,00,000 / yr"
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-purple-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Tentative Joining Date</label>
+                <input
+                  type="date"
+                  defaultValue={new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]}
+                  onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-purple-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-300 mb-1">Offer Letter / Recruiter Notes</label>
+              <textarea
+                rows={3}
+                placeholder="Offer notes, probation terms, bonus package details..."
+                onChange={(e) => setFormData({ ...formData, offerNotes: e.target.value })}
+                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-purple-500 resize-none"
+              ></textarea>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <button type="button" onClick={handleClose} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold flex items-center gap-1.5 shadow-lg shadow-purple-600/30 disabled:opacity-50"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Confirm Hire & Advance Stage</span>
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* DELETE APPLICATION CONFIRMATION MODAL */}
+      {modalType === 'delete_application' && selectedModalItem && (
+        <Modal
+          isOpen={true}
+          onClose={handleClose}
+          title="Confirm Delete Application"
+          subtitle={`Application ID: ${selectedModalItem.id}`}
+        >
+          <div className="space-y-4 text-xs">
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+              <div>
+                <h5 className="font-bold text-white text-xs mb-1">Permanent Removal</h5>
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Are you sure you want to delete the job application for <strong className="text-white">{selectedModalItem.candidateName}</strong> applying for <strong className="text-indigo-300">{selectedModalItem.jobTitle}</strong>? This action will permanently remove the record from the database.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await deleteApplication(selectedModalItem.id);
+                  handleClose();
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold flex items-center gap-1.5 shadow-lg shadow-rose-600/30"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Confirm Delete</span>
+              </button>
+            </div>
           </div>
         </Modal>
       )}

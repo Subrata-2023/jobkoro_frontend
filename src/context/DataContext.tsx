@@ -54,7 +54,22 @@ interface DataContextType {
   boostJob: (id: string) => void;
   renewJob: (id: string) => void;
 
-  // Application actions
+  // Application actions & state
+  applicationCounts: {
+    all: number;
+    new: number;
+    shortlisted: number;
+    interview: number;
+    selected: number;
+    rejected: number;
+  };
+  applicationsLoading: boolean;
+  fetchApplications: (status?: string, search?: string) => Promise<void>;
+  fetchApplicationCounts: () => Promise<void>;
+  addApplication: (appData: any) => Promise<boolean>;
+  updateApplication: (id: string, appData: any) => Promise<boolean>;
+  deleteApplication: (id: string) => Promise<boolean>;
+  uploadResume: (file: File) => Promise<{ url: string; fileName: string; filePath: string } | null>;
   applyToJob: (appData: {
     jobId: string;
     jobTitle: string;
@@ -67,7 +82,7 @@ interface DataContextType {
     resumeUrl?: string;
     coverNote?: string;
   }) => boolean;
-  updateApplicationStatus: (id: string, status: ApplicationItem['status']) => void;
+  updateApplicationStatus: (id: string, status: ApplicationItem['status'], notes?: string) => Promise<void>;
 
   // Master data actions
   addMasterItem: (type: string, item: Omit<MasterDataItem, 'id'>) => void;
@@ -146,11 +161,67 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return local ? JSON.parse(local) : [];
   });
 
+  const [applicationCounts, setApplicationCounts] = useState<{
+    all: number;
+    new: number;
+    shortlisted: number;
+    interview: number;
+    selected: number;
+    rejected: number;
+  }>({
+    all: 0,
+    new: 0,
+    shortlisted: 0,
+    interview: 0,
+    selected: 0,
+    rejected: 0,
+  });
+  const [applicationsLoading, setApplicationsLoading] = useState<boolean>(false);
+
+  // Sync application counts from backend database or fallback calculation
+  const fetchApplicationCounts = async () => {
+    try {
+      const counts = await api.getApplicationCounts();
+      if (counts && typeof counts.all === 'number') {
+        setApplicationCounts(counts);
+        return;
+      }
+    } catch {
+      // fallback to calculated from state
+    }
+    setApplicationCounts({
+      all: applications.length,
+      new: applications.filter((a) => a.status === 'New').length,
+      shortlisted: applications.filter((a) => a.status === 'Shortlisted').length,
+      interview: applications.filter((a) => a.status === 'Interview').length,
+      selected: applications.filter((a) => a.status === 'Selected').length,
+      rejected: applications.filter((a) => a.status === 'Rejected').length,
+    });
+  };
+
+  const fetchApplications = async (status?: string, search?: string) => {
+    setApplicationsLoading(true);
+    try {
+      const data: any = await api.getApplications(status, search);
+      if (Array.isArray(data)) {
+        setApplications(data);
+      }
+      await fetchApplicationCounts();
+    } catch (err) {
+      console.warn('[DataContext] Failed to fetch applications from backend:', err);
+    } finally {
+      setApplicationsLoading(false);
+    }
+  };
+
   // Sync to local storage
   useEffect(() => { localStorage.setItem('jobkoro_users', JSON.stringify(users)); }, [users]);
   useEffect(() => { localStorage.setItem('jobkoro_companies', JSON.stringify(companies)); }, [companies]);
   useEffect(() => { localStorage.setItem('jobkoro_jobs', JSON.stringify(jobs)); }, [jobs]);
-  useEffect(() => { localStorage.setItem('jobkoro_applications', JSON.stringify(applications)); }, [applications]);
+  useEffect(() => { 
+    localStorage.setItem('jobkoro_applications', JSON.stringify(applications)); 
+    fetchApplicationCounts();
+  }, [applications]);
   useEffect(() => { localStorage.setItem('jobkoro_messages', JSON.stringify(messages)); }, [messages]);
   useEffect(() => { localStorage.setItem('jobkoro_content', JSON.stringify(contentItems)); }, [contentItems]);
   useEffect(() => { localStorage.setItem('jobkoro_activity_logs', JSON.stringify(activityLogs)); }, [activityLogs]);
@@ -169,9 +240,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       .then((data: any) => { if (Array.isArray(data)) setCompanies(data); })
       .catch(() => {});
 
-    api.getApplications()
-      .then((data: any) => { if (Array.isArray(data)) setApplications(data); })
-      .catch(() => {});
+    fetchApplications();
 
     api.getPlans()
       .then((data: any) => { if (Array.isArray(data)) setPlans(data); })
@@ -371,10 +440,74 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return true;
   };
 
-  const updateApplicationStatus = (id: string, status: ApplicationItem['status']) => {
+  const addApplication = async (appData: any) => {
+    try {
+      const res: any = await api.createApplication(appData);
+      const createdItem = res?.data || res;
+      if (createdItem && createdItem.id) {
+        setApplications((prev) => [createdItem, ...prev.filter((a) => a.id !== createdItem.id)]);
+      } else {
+        await fetchApplications();
+      }
+      await fetchApplicationCounts();
+      logAction(`Candidate ${appData.candidateName || 'New'} applied successfully`, 'Applications');
+      return true;
+    } catch (err) {
+      console.warn('Backend API create failed, saving to local state:', err);
+      applyToJob(appData);
+      return true;
+    }
+  };
+
+  const updateApplication = async (id: string, appData: any) => {
+    try {
+      const res: any = await api.updateApplication(id, appData);
+      const updatedItem = res?.data || res;
+      if (updatedItem && updatedItem.id) {
+        setApplications((prev) => prev.map((a) => (a.id === id || a.id === updatedItem.id ? updatedItem : a)));
+      } else {
+        setApplications((prev) => prev.map((a) => (a.id === id ? { ...a, ...appData } : a)));
+      }
+      await fetchApplicationCounts();
+      logAction(`Updated Application ${id}`, 'Applications');
+      return true;
+    } catch (err) {
+      console.warn('Backend API update failed, updating local state:', err);
+      setApplications((prev) => prev.map((a) => (a.id === id ? { ...a, ...appData } : a)));
+      return true;
+    }
+  };
+
+  const deleteApplication = async (id: string) => {
+    try {
+      await api.deleteApplication(id);
+      setApplications((prev) => prev.filter((a) => a.id !== id));
+      await fetchApplicationCounts();
+      logAction(`Deleted Application ${id}`, 'Applications');
+      return true;
+    } catch (err) {
+      console.warn('Backend API delete failed, removing from local state:', err);
+      setApplications((prev) => prev.filter((a) => a.id !== id));
+      return true;
+    }
+  };
+
+  const updateApplicationStatus = async (id: string, status: ApplicationItem['status'], notes?: string) => {
     setApplications((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
     logAction(`Updated Application ${id} status to ${status}`, 'Applications');
-    api.updateApplicationStatus(id, status).catch(() => {});
+    try {
+      await api.updateApplicationStatus(id, status, notes);
+      await fetchApplicationCounts();
+    } catch {}
+  };
+
+  const uploadResume = async (file: File) => {
+    try {
+      return await api.uploadResume(file);
+    } catch (error) {
+      console.error('Failed to upload resume to backend:', error);
+      return null;
+    }
   };
 
   // Master Data Handlers
@@ -524,6 +657,14 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         rejectJob,
         boostJob,
         renewJob,
+        applicationCounts,
+        applicationsLoading,
+        fetchApplications,
+        fetchApplicationCounts,
+        addApplication,
+        updateApplication,
+        deleteApplication,
+        uploadResume,
         applyToJob,
         updateApplicationStatus,
         addMasterItem,
