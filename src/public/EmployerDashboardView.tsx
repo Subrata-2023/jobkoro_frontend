@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useData } from '../context/DataContext';
 import {
@@ -10,18 +10,21 @@ import {
   Trash2,
   ExternalLink,
   Send,
+  KeyRound,
 } from 'lucide-react';
 
 export const EmployerDashboardView: React.FC = () => {
-  const { showToast } = useApp();
+  const { currentUser, setAuthModalOpen, setAuthModalRole, setChangePasswordModalOpen, setPublicPage, showToast } = useApp();
   const { jobs, applications, addJob, updateApplicationStatus, deleteJob, categories } = useData();
 
   const [activeTab, setActiveTab] = useState<'post_job' | 'manage_jobs' | 'applications'>('post_job');
 
   // New Job Post Form State
   const [title, setTitle] = useState('');
-  const [company, setCompany] = useState('TechCorp Digital India');
-  const [location, setLocation] = useState('Bengaluru, KA');
+  const [company, setCompany] = useState(
+    currentUser?.companyName || (currentUser?.role === 'Employer' ? currentUser.name : 'TechCorp Digital India')
+  );
+  const [location, setLocation] = useState(currentUser?.location || 'Bengaluru, KA');
   const [category, setCategory] = useState('Software & IT');
   const [type, setType] = useState<'Full-Time' | 'Part-Time' | 'Remote' | 'Contract' | 'Internship'>('Full-Time');
   const [workMode, setWorkMode] = useState<'On-site' | 'Remote' | 'Hybrid'>('Hybrid');
@@ -30,8 +33,56 @@ export const EmployerDashboardView: React.FC = () => {
   const [skillsInput, setSkillsInput] = useState('React.js, TypeScript, Node.js, Tailwind CSS');
   const [description, setDescription] = useState('');
 
+  useEffect(() => {
+    if (currentUser) {
+      if (currentUser.companyName) setCompany(currentUser.companyName);
+      else if (currentUser.role === 'Employer') setCompany(currentUser.name);
+      if (currentUser.location) setLocation(currentUser.location);
+    }
+  }, [currentUser]);
+
+  // If user is not logged in, show Employer Login Required gate
+  if (!currentUser) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 min-h-[65vh] flex items-center justify-center">
+        <div className="bg-white border border-slate-200 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl max-w-lg w-full">
+          <div className="w-20 h-20 mx-auto rounded-3xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shadow-md">
+            <Building2 className="w-10 h-10" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Employer Login Required</h2>
+            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+              You must be logged in with an Employer account to post job openings, manage company listings, and review candidate applications.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <button
+              onClick={() => {
+                setAuthModalRole('employer');
+                setAuthModalOpen(true);
+              }}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-xs shadow-lg shadow-orange-500/25 transition-all cursor-pointer"
+            >
+              Login / Register as Employer
+            </button>
+            <button
+              onClick={() => setPublicPage('jobs')}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-200 transition-all cursor-pointer"
+            >
+              Browse Open Jobs
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Employer posted jobs
-  const employerJobs = jobs.filter((j) => j.company.toLowerCase().includes('techcorp') || j.company.toLowerCase().includes(company.toLowerCase()));
+  const employerJobs = jobs.filter(
+    (j) =>
+      (company && j.company.toLowerCase().includes(company.toLowerCase())) ||
+      j.company.toLowerCase().includes('techcorp')
+  );
 
   // Received applications for employer jobs
   const employerApplications = applications.filter((a) =>
@@ -44,10 +95,17 @@ export const EmployerDashboardView: React.FC = () => {
   const handlePostJobSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!currentUser) {
+      setAuthModalRole('employer');
+      setAuthModalOpen(true);
+      showToast('Please login as an Employer before posting a job.');
+      return;
+    }
+
     const created = addJob({
       title,
-      company,
-      companyLogo: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=100',
+      company: company || currentUser.companyName || currentUser.name || 'Company',
+      companyLogo: currentUser.avatar || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=100',
       location,
       category,
       type,
@@ -90,13 +148,23 @@ export const EmployerDashboardView: React.FC = () => {
             </div>
           </div>
 
-          <button
-            onClick={() => setActiveTab('post_job')}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-black text-xs shadow-lg shadow-orange-500/25 transition-all hover:scale-105 cursor-pointer"
-          >
-            <PlusCircle className="w-4.5 h-4.5" />
-            <span>Post New Job Opening</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <button
+              onClick={() => setChangePasswordModalOpen(true)}
+              className="flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 hover:border-orange-500/40 text-slate-300 text-xs font-bold transition-all cursor-pointer"
+            >
+              <KeyRound className="w-4 h-4 text-orange-400" />
+              <span>Change Password</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('post_job')}
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-black text-xs shadow-lg shadow-orange-500/25 transition-all hover:scale-105 cursor-pointer"
+            >
+              <PlusCircle className="w-4.5 h-4.5" />
+              <span>Post New Job Opening</span>
+            </button>
+          </div>
         </div>
 
         {/* Quick Metrics Bar */}

@@ -14,6 +14,7 @@ import {
   Menu,
   X,
   Sparkles,
+  KeyRound,
 } from 'lucide-react';
 
 export const PublicHeader: React.FC = () => {
@@ -26,6 +27,7 @@ export const PublicHeader: React.FC = () => {
     savedJobIds,
     setAuthModalOpen,
     setAuthModalRole,
+    setChangePasswordModalOpen,
     setPortalMode,
     showToast,
   } = useApp();
@@ -39,6 +41,16 @@ export const PublicHeader: React.FC = () => {
     { key: 'about', label: 'About', icon: <Building2 className="w-4 h-4" /> },
     { key: 'contact', label: 'Contact', icon: <PhoneCall className="w-4 h-4" /> },
   ];
+
+  const handlePostJobClick = () => {
+    if (!currentUser) {
+      setAuthModalRole('employer');
+      setAuthModalOpen(true);
+      showToast('Please login or register as an Employer to post a job opening.');
+      return;
+    }
+    setPublicPage('employer_dashboard');
+  };
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 text-slate-900 shadow-sm">
@@ -79,9 +91,7 @@ export const PublicHeader: React.FC = () => {
         <div className="hidden md:flex items-center gap-3">
           {/* Post a Job CTA Button */}
           <button
-            onClick={() => {
-              setPublicPage('employer_dashboard');
-            }}
+            onClick={handlePostJobClick}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-xs shadow-md shadow-orange-500/20 transition-all hover:scale-105 cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
@@ -173,13 +183,25 @@ export const PublicHeader: React.FC = () => {
                       <Sparkles className="w-4 h-4 text-indigo-600" />
                       <span>Admin Control Panel</span>
                     </button>
+                    <button
+                      onClick={() => {
+                        setProfileDropdownOpen(false);
+                        setChangePasswordModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-colors font-medium cursor-pointer"
+                    >
+                      <KeyRound className="w-4 h-4 text-orange-500" />
+                      <span>Change Password</span>
+                    </button>
                   </div>
 
                   <div className="pt-1 border-t border-slate-100">
                     <button
                       onClick={() => {
+                        sessionStorage.removeItem('jobkoro_explicit_login');
                         setCurrentUser(null);
                         setProfileDropdownOpen(false);
+                        showToast('Logged out successfully.');
                       }}
                       className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 transition-colors font-semibold"
                     >
@@ -238,7 +260,7 @@ export const PublicHeader: React.FC = () => {
           <div className="pt-2 flex flex-col gap-2">
             <button
               onClick={() => {
-                setPublicPage('employer_dashboard');
+                handlePostJobClick();
                 setMobileMenuOpen(false);
               }}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black text-xs"

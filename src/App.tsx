@@ -10,6 +10,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { ModalHandler } from './components/layout/ModalHandler';
 import { AuthModal } from './public/AuthModal';
+import { ChangePasswordModal } from './public/ChangePasswordModal';
 import { AdminLoginGuard } from './public/AdminLoginGuard';
 import { ToastNotification } from './public/ToastNotification';
 
@@ -137,8 +138,9 @@ const MainLayout: React.FC = () => {
         <AdminLoginGuard />
       )}
 
-      {/* Auth Modal & Notification Toast */}
+      {/* Auth Modal, Change Password Modal & Notification Toast */}
       <AuthModal />
+      <ChangePasswordModal />
       <ToastNotification />
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useData } from '../context/DataContext';
 import {
@@ -14,27 +14,83 @@ import {
   ShieldCheck,
   X,
   FileText,
+  Lock,
 } from 'lucide-react';
 
 export const PublicJobDetailView: React.FC = () => {
-  const { selectedJobId, setPublicPage, currentUser, savedJobIds, toggleSaveJob, showToast } = useApp();
+  const {
+    selectedJobId,
+    setPublicPage,
+    currentUser,
+    savedJobIds,
+    toggleSaveJob,
+    setAuthModalOpen,
+    setAuthModalRole,
+    showToast,
+  } = useApp();
   const { jobs, applyToJob, applications } = useData();
 
   const [applyModalOpen, setApplyModalOpen] = useState(false);
   const [candidateName, setCandidateName] = useState(currentUser?.name || '');
   const [candidateEmail, setCandidateEmail] = useState(currentUser?.email || '');
-  const [candidatePhone, setCandidatePhone] = useState(currentUser?.phone || '+91 98765 43210');
-  const [experience, setExperience] = useState(currentUser?.experienceYears ? `${currentUser.experienceYears} Years` : '3 Years');
+  const [candidatePhone, setCandidatePhone] = useState(currentUser?.phone || '');
+  const [experience, setExperience] = useState(
+    currentUser?.experienceYears ? `${currentUser.experienceYears} Years` : '3 Years'
+  );
   const [expectedSalary, setExpectedSalary] = useState(currentUser?.expectedSalary || '₹14,00,000 / yr');
   const [coverNote, setCoverNote] = useState('');
+
+  useEffect(() => {
+    if (currentUser) {
+      setCandidateName(currentUser.name || '');
+      setCandidateEmail(currentUser.email || '');
+      if (currentUser.phone) setCandidatePhone(currentUser.phone);
+      if (currentUser.experienceYears) setExperience(`${currentUser.experienceYears} Years`);
+      if (currentUser.expectedSalary) setExpectedSalary(currentUser.expectedSalary);
+    }
+  }, [currentUser]);
 
   const targetJob = jobs.find((j) => j.id.toLowerCase() === selectedJobId?.toLowerCase()) || jobs[0];
 
   const isSaved = savedJobIds.includes(targetJob.id);
-  const hasApplied = applications.some((a) => a.jobId === targetJob.id && (a.candidateEmail === currentUser?.email || a.candidateName === currentUser?.name));
+  const hasApplied = Boolean(
+    currentUser &&
+      applications.some(
+        (a) =>
+          a.jobId === targetJob.id &&
+          (a.candidateEmail === currentUser.email || a.candidateName === currentUser.name)
+      )
+  );
+
+  const handleApplyClick = () => {
+    if (!currentUser) {
+      setAuthModalRole('job_seeker');
+      setAuthModalOpen(true);
+      showToast('Please login as a Candidate to apply for this job.');
+      return;
+    }
+
+    if (currentUser.type === 'employer') {
+      setAuthModalRole('job_seeker');
+      setAuthModalOpen(true);
+      showToast('You are currently logged in with an Employer account. Please switch to a Candidate account to apply.');
+      return;
+    }
+
+    setApplyModalOpen(true);
+  };
 
   const handleApplySubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!currentUser) {
+      setApplyModalOpen(false);
+      setAuthModalRole('job_seeker');
+      setAuthModalOpen(true);
+      showToast('Please login as a Candidate before submitting your application.');
+      return;
+    }
+
     const success = applyToJob({
       jobId: targetJob.id,
       jobTitle: targetJob.title,
@@ -124,11 +180,11 @@ export const PublicJobDetailView: React.FC = () => {
               </div>
             ) : (
               <button
-                onClick={() => setApplyModalOpen(true)}
+                onClick={handleApplyClick}
                 className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-slate-950 font-black text-xs shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2 transition-all hover:scale-105 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>Apply Now for this Job</span>
+                <span>{currentUser ? 'Apply Now for this Job' : 'Login to Apply for this Job'}</span>
               </button>
             )}
           </div>
@@ -285,6 +341,25 @@ export const PublicJobDetailView: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Candidate Login Callout when unauthenticated */}
+          {!currentUser && (
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-orange-200 p-5 rounded-3xl text-xs space-y-3 shadow-sm">
+              <div className="flex items-center gap-2 text-orange-800 font-extrabold text-sm">
+                <Lock className="w-4 h-4 text-orange-600" />
+                <span>Candidate Login Required</span>
+              </div>
+              <p className="text-slate-600 leading-relaxed text-[11px]">
+                Create a candidate account or log in to submit your profile and resume directly to {targetJob.company}.
+              </p>
+              <button
+                onClick={handleApplyClick}
+                className="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 font-black text-xs transition-all shadow-md shadow-orange-500/20 cursor-pointer"
+              >
+                Login to Apply Now
+              </button>
+            </div>
+          )}
 
           {/* Safety Notice */}
           <div className="bg-orange-50 border border-orange-200 p-5 rounded-3xl text-xs space-y-2">

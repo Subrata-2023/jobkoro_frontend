@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta as any).env?.API_BASE_URL || (import.meta as any).env?.VITE_API_BASE_URL || 'https://api.jobkoro.com/api';
+const API_BASE_URL = (import.meta as any).env?.API_BASE_URL || (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
 export const sanitizeRupeeSymbol = (obj: any, keyName?: string): any => {
   if (typeof obj === 'string') {
@@ -48,10 +48,30 @@ export const apiRequest = async <T>(
     });
 
     if (!response.ok) {
-      throw new Error(`API Error ${response.status}: ${response.statusText}`);
+      const errorJson = await response.json().catch(() => null);
+      let msg = errorJson?.message || `API Error ${response.status}: ${response.statusText}`;
+      if (errorJson?.errors && typeof errorJson.errors === 'object') {
+        const errorDetails = Object.values(errorJson.errors)
+          .flat()
+          .filter(Boolean)
+          .join(' ');
+        if (errorDetails) {
+          msg = errorDetails;
+        }
+      }
+      const errorObj: any = new Error(msg);
+      errorObj.status = response.status;
+      errorObj.errors = errorJson?.errors;
+      throw errorObj;
     }
 
     const json = await response.json();
+    if (json && typeof json === 'object') {
+      const authToken = (json as any).token || (json as any).access_token || (json as any).data?.token;
+      if (authToken && typeof authToken === 'string') {
+        localStorage.setItem('kormosathi_admin_token', authToken);
+      }
+    }
     return sanitizeRupeeSymbol(json) as T;
   } catch (error) {
     console.warn(`[Laravel API Warning] Failed to reach ${endpoint}. Using state fallback.`, error);
@@ -61,9 +81,16 @@ export const apiRequest = async <T>(
 
 // Endpoints mapping standard Laravel API controllers
 export const api = {
+  // Authentication & Password Management
+  login: (data: { email: string; password: string; role?: string }) => apiRequest<{ token?: string; user?: any }>('/login', 'POST', data),
+  register: (data: any) => apiRequest<{ token?: string; user?: any }>('/register', 'POST', data),
+  forgotPassword: (data: { email: string }) => apiRequest<{ message?: string; status?: string }>('/forgot-password', 'POST', data),
+  resetPassword: (data: { email: string; token?: string; password: string; password_confirmation: string }) => apiRequest<{ message?: string; status?: string }>('/reset-password', 'POST', data),
+  changePassword: (data: { current_password?: string; password: string; password_confirmation: string }) => apiRequest<{ message?: string; status?: string }>('/change-password', 'POST', data),
+
   // Users resource & Registration
   getUsers: () => apiRequest('/users'),
-  createUser: (data: any) => apiRequest('/register', 'POST', data),
+  createUser: (data: any) => apiRequest('/users', 'POST', data),
   updateUser: (id: string, data: any) => apiRequest(`/users/${id}`, 'PUT', data),
   deleteUser: (id: string) => apiRequest(`/users/${id}`, 'DELETE'),
   toggleBlockUser: (id: string, reason?: string) => apiRequest(`/users/${id}/block`, 'POST', { reason }),
@@ -147,6 +174,30 @@ export const api = {
   // Communication resource
   sendNotification: (data: any) => apiRequest('/notifications/broadcast', 'POST', data),
   createTemplate: (data: any) => apiRequest('/templates', 'POST', data),
+  getContactMessages: () => apiRequest('/contact-messages'),
+  sendContactMessage: async (data: {
+    name: string;
+    email: string;
+    phone?: string;
+    subject: string;
+    message: string;
+    to?: string;
+    recipient?: string;
+  }) => {
+    const payload = {
+      ...data,
+      recipient_email: 'info@jobkoro.com',
+      to: 'info@jobkoro.com',
+    };
+    try {
+      return await apiRequest<{ message?: string; status?: string }>('/contact', 'POST', payload);
+    } catch (err: any) {
+      if (err?.status === 404 || err?.message?.includes('404')) {
+        return await apiRequest<{ message?: string; status?: string }>('/contact-messages', 'POST', payload);
+      }
+      throw err;
+    }
+  },
   replyContactMessage: (id: string, message: string) => apiRequest(`/contact-messages/${id}/reply`, 'POST', { message }),
 
   // Administration resource

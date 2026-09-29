@@ -44,6 +44,10 @@ interface AppContextType {
   authModalRole: 'job_seeker' | 'employer' | 'admin';
   setAuthModalRole: (role: 'job_seeker' | 'employer' | 'admin') => void;
   
+  // Password change modal
+  changePasswordModalOpen: boolean;
+  setChangePasswordModalOpen: (open: boolean) => void;
+
   // Toast notifications
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -201,39 +205,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [selectedModalItem, setSelectedModalItem] = useState<any | null>(null);
   const [modalType, setModalType] = useState<string | null>(null);
 
-  // User session state with initial realistic candidates & employer
+  // User session state: no default user logged in
   const [currentUser, setCurrentUser] = useState<UserItem | null>(() => {
     const saved = localStorage.getItem('jobkoro_current_user');
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) { console.error(e); }
+      try {
+        const parsed = JSON.parse(saved);
+        // Clear default demo user from previous sessions if not explicitly logged in
+        if (parsed?.id === 'USR-101' && parsed?.email === 'aarav.sharma@example.com' && !sessionStorage.getItem('jobkoro_explicit_login')) {
+          localStorage.removeItem('jobkoro_current_user');
+          return null;
+        }
+        return parsed;
+      } catch (e) {
+        console.error(e);
+      }
     }
-    // Default logged candidate for demo convenience
-    return {
-      id: 'USR-101',
-      name: 'Aarav Sharma',
-      email: 'aarav.sharma@example.com',
-      role: 'Job Seeker',
-      type: 'job_seeker',
-      status: 'Active',
-      verified: true,
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150',
-      phone: '+91 98765 43210',
-      location: 'Bengaluru, KA',
-      joinedDate: '2026-01-15',
-      headline: 'Senior React & Full Stack Engineer | 4+ Yrs Exp',
-      bio: 'Passionate Web Application developer building scalable cloud software. Proficient in React, TypeScript, Node.js, and PostgreSQL.',
-      skills: ['React', 'TypeScript', 'Node.js', 'Tailwind CSS', 'PostgreSQL', 'GraphQL'],
-      experienceYears: 4,
-      preferredLocations: ['Bengaluru', 'Remote', 'Kolkata', 'Mumbai'],
-      expectedSalary: '₹14,00,000 - ₹18,00,000 / yr',
-      resumeUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-      education: [
-        { degree: 'B.Tech in Computer Science', institution: 'IIT Kharagpur', start_year: 2018, end_year: 2022, grade: '8.9 CGPA' }
-      ],
-      experience: [
-        { company_name: 'InnoTech Solutions', job_title: 'Full Stack Developer', start_date: '2022-06', is_current: true, description: 'Developing microservices and responsive dashboards.' }
-      ]
-    };
+    return null;
   });
 
   const [adminUser, setAdminUser] = useState<AdminUserItem | null>(() => {
@@ -254,11 +242,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [savedJobIds, setSavedJobIds] = useState<string[]>(() => {
     const saved = localStorage.getItem('jobkoro_saved_jobs');
-    return saved ? JSON.parse(saved) : ['JOB-401', 'JOB-402'];
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authModalRole, setAuthModalRole] = useState<'job_seeker' | 'employer' | 'admin'>('job_seeker');
+  const [changePasswordModalOpen, setChangePasswordModalOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -266,6 +255,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       localStorage.setItem('jobkoro_current_user', JSON.stringify(currentUser));
     } else {
       localStorage.removeItem('jobkoro_current_user');
+      sessionStorage.removeItem('jobkoro_explicit_login');
     }
   }, [currentUser]);
 
@@ -405,6 +395,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setAuthModalOpen,
         authModalRole,
         setAuthModalRole,
+        changePasswordModalOpen,
+        setChangePasswordModalOpen,
         toastMessage,
         showToast,
       }}

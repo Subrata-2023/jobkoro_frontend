@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Briefcase, MapPin, Mail, Phone, ShieldCheck, Heart } from 'lucide-react';
 
 export const PublicFooter: React.FC = () => {
-  const { setPublicPage, setPublicFilter } = useApp();
+  const { setPublicPage, setPublicFilter, currentUser, setAuthModalOpen, setAuthModalRole, showToast } = useApp();
 
   const indianCities = [
     'Delhi',
@@ -85,7 +85,7 @@ export const PublicFooter: React.FC = () => {
           <div className="space-y-1.5 text-slate-600">
             <div className="flex items-center gap-2">
               <Mail className="w-4 h-4 text-orange-500" />
-              <span>support@jobkoro.com</span>
+              <span>info@jobkoro.com</span>
             </div>
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-orange-500" />
@@ -160,7 +160,18 @@ export const PublicFooter: React.FC = () => {
               </button>
             </li>
             <li>
-              <button onClick={() => setPublicPage('employer_dashboard')} className="hover:text-orange-600 transition-colors">
+              <button
+                onClick={() => {
+                  if (!currentUser) {
+                    setAuthModalRole('employer');
+                    setAuthModalOpen(true);
+                    showToast('Please login or register as an Employer to post a job opening.');
+                    return;
+                  }
+                  setPublicPage('employer_dashboard');
+                }}
+                className="hover:text-orange-600 transition-colors"
+              >
                 Employer Job Posting
               </button>
             </li>

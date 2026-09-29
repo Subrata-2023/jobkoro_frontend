@@ -66,7 +66,7 @@ export const PortalBar: React.FC = () => {
           className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-slate-200 text-slate-700 hover:border-orange-500/40 hover:text-orange-600 transition-all font-medium shadow-sm"
         >
           <UserCheck className="w-3.5 h-3.5 text-orange-500" />
-          <span>{currentUser ? `Role: ${currentUser.role}` : 'Switch Demo Account'}</span>
+          <span>{currentUser ? `Role: ${currentUser.role}` : 'Login / Register'}</span>
         </button>
       </div>
     </div>

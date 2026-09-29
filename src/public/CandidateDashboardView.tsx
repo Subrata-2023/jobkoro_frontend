@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useData } from '../context/DataContext';
 import {
@@ -11,10 +11,21 @@ import {
   Sparkles,
   MapPin,
   ExternalLink,
+  KeyRound,
 } from 'lucide-react';
 
 export const CandidateDashboardView: React.FC = () => {
-  const { currentUser, setCurrentUser, savedJobIds, setSelectedJobId, setPublicPage, showToast } = useApp();
+  const {
+    currentUser,
+    setCurrentUser,
+    savedJobIds,
+    setSelectedJobId,
+    setPublicPage,
+    setAuthModalOpen,
+    setAuthModalRole,
+    setChangePasswordModalOpen,
+    showToast,
+  } = useApp();
   const { applications, jobs } = useData();
 
   const [activeTab, setActiveTab] = useState<'applications' | 'saved' | 'profile' | 'recommended'>('applications');
@@ -28,9 +39,57 @@ export const CandidateDashboardView: React.FC = () => {
   const [expectedSalary, setExpectedSalary] = useState(currentUser?.expectedSalary || '');
   const [skillsInput, setSkillsInput] = useState(currentUser?.skills?.join(', ') || '');
 
+  useEffect(() => {
+    if (currentUser) {
+      setName(currentUser.name || '');
+      setHeadline(currentUser.headline || '');
+      setBio(currentUser.bio || '');
+      setPhone(currentUser.phone || '');
+      setLocation(currentUser.location || '');
+      setExpectedSalary(currentUser.expectedSalary || '');
+      setSkillsInput(currentUser.skills?.join(', ') || '');
+    }
+  }, [currentUser]);
+
+  // If user is not logged in, show Candidate Login Required gate
+  if (!currentUser) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 min-h-[65vh] flex items-center justify-center">
+        <div className="bg-white border border-slate-200 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl max-w-lg w-full">
+          <div className="w-20 h-20 mx-auto rounded-3xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shadow-md">
+            <User className="w-10 h-10" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Candidate Login Required</h2>
+            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+              Please login to access your candidate dashboard, update your profile, track applied jobs, and manage your bookmarks.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <button
+              onClick={() => {
+                setAuthModalRole('job_seeker');
+                setAuthModalOpen(true);
+              }}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-xs shadow-lg shadow-orange-500/25 transition-all cursor-pointer"
+            >
+              Login / Register as Candidate
+            </button>
+            <button
+              onClick={() => setPublicPage('jobs')}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-200 transition-all cursor-pointer"
+            >
+              Browse Open Jobs
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Candidate applications
   const myApplications = applications.filter(
-    (a) => a.candidateEmail === currentUser?.email || a.candidateName === currentUser?.name
+    (a) => a.candidateEmail === currentUser.email || a.candidateName === currentUser.name
   );
 
   // Saved jobs list
@@ -66,18 +125,18 @@ export const CandidateDashboardView: React.FC = () => {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="flex items-center gap-4 sm:gap-5">
             <img
-              src={currentUser?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150'}
-              alt={currentUser?.name}
+              src={currentUser.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150'}
+              alt={currentUser.name}
               className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover ring-4 ring-orange-500/30 shrink-0"
             />
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-100">{currentUser?.name || 'Aarav Sharma'}</h1>
+                <h1 className="text-xl sm:text-2xl font-black text-slate-100">{currentUser.name}</h1>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/20 text-orange-400 border border-orange-500/30">
                   Verified Candidate
                 </span>
               </div>
-              <p className="text-xs font-semibold text-orange-300">{currentUser?.headline || 'Senior Full Stack React Engineer'}</p>
+              <p className="text-xs font-semibold text-orange-300">{currentUser.headline || 'Job Seeker'}</p>
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
                 <span className="flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-orange-400" /> {currentUser?.location || 'Bengaluru, KA'}
@@ -402,6 +461,26 @@ export const CandidateDashboardView: React.FC = () => {
               onChange={(e) => setSkillsInput(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-orange-500 font-medium"
             />
+          </div>
+
+          {/* Account Security & Password Section */}
+          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-2xl">
+            <div className="space-y-0.5">
+              <h4 className="font-extrabold text-slate-900 text-xs flex items-center gap-1.5">
+                <KeyRound className="w-4 h-4 text-orange-500" />
+                <span>Account Security & Password</span>
+              </h4>
+              <p className="text-[11px] text-slate-500">
+                Keep your candidate account secure by periodically updating your password.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setChangePasswordModalOpen(true)}
+              className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-800 font-bold hover:bg-slate-100 hover:border-orange-500/40 text-xs transition-all shadow-sm cursor-pointer whitespace-nowrap"
+            >
+              Change Password
+            </button>
           </div>
         </form>
       )}

@@ -169,6 +169,7 @@ export const ModalHandler: React.FC = () => {
                   verified: true,
                   phone: formData.phone || '+91 98000 00000',
                   location: formData.location || 'Kolkata, WB',
+                  joinedDate: formData.joinedDate || new Date().toISOString().split('T')[0],
                   avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150',
                 };
 
@@ -295,15 +296,33 @@ export const ModalHandler: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-xs font-bold text-slate-300">Phone Number</label>
-                  <input
-                    type="text"
-                    defaultValue={formData.phone || selectedModalItem?.phone || ''}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="+91 98765 43210"
-                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 outline-none focus:border-indigo-500"
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-300">Phone Number</label>
+                    <input
+                      type="text"
+                      defaultValue={formData.phone || selectedModalItem?.phone || ''}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      placeholder="+91 98765 43210"
+                      className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-300">Registration / Joined Date *</label>
+                    <input
+                      type="date"
+                      defaultValue={formData.joinedDate || selectedModalItem?.joinedDate || new Date().toISOString().split('T')[0]}
+                      onChange={(e) => setFormData({ ...formData, joinedDate: e.target.value })}
+                      onClick={(e) => {
+                        try {
+                          e.currentTarget.showPicker();
+                        } catch (err) {}
+                      }}
+                      style={{ colorScheme: 'dark' }}
+                      className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 outline-none focus:border-indigo-500 cursor-pointer"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
@@ -619,7 +638,13 @@ export const ModalHandler: React.FC = () => {
                             type="date"
                             defaultValue={formData.startDate || ''}
                             onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                            className="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 outline-none focus:border-emerald-500"
+                            onClick={(e) => {
+                              try {
+                                e.currentTarget.showPicker();
+                              } catch (err) {}
+                            }}
+                            style={{ colorScheme: 'dark' }}
+                            className="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 outline-none focus:border-emerald-500 cursor-pointer"
                           />
                         </div>
 
@@ -630,7 +655,13 @@ export const ModalHandler: React.FC = () => {
                             disabled={formData.isCurrent}
                             defaultValue={formData.endDate || ''}
                             onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                            className="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 outline-none focus:border-emerald-500 disabled:opacity-40"
+                            onClick={(e) => {
+                              try {
+                                e.currentTarget.showPicker();
+                              } catch (err) {}
+                            }}
+                            style={{ colorScheme: 'dark' }}
+                            className="w-full p-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 outline-none focus:border-emerald-500 disabled:opacity-40 cursor-pointer"
                           />
                         </div>
                       </div>
@@ -1718,7 +1749,13 @@ export const ModalHandler: React.FC = () => {
                   type="date"
                   defaultValue={new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]}
                   onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
-                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-purple-500"
+                  onClick={(e) => {
+                    try {
+                      e.currentTarget.showPicker();
+                    } catch (err) {}
+                  }}
+                  style={{ colorScheme: 'dark' }}
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-purple-500 cursor-pointer"
                 />
               </div>
             </div>

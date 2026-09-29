@@ -18,7 +18,17 @@ import {
 } from 'lucide-react';
 
 export const PublicHomeView: React.FC = () => {
-  const { setPublicPage, setPublicFilter, setSelectedJobId, savedJobIds, toggleSaveJob, setAuthModalOpen, setAuthModalRole } = useApp();
+  const {
+    setPublicPage,
+    setPublicFilter,
+    setSelectedJobId,
+    savedJobIds,
+    toggleSaveJob,
+    setAuthModalOpen,
+    setAuthModalRole,
+    currentUser,
+    showToast,
+  } = useApp();
   const { jobs, categories, contentItems } = useData();
 
   // Filter only Active and Featured jobs for public homepage
@@ -115,7 +125,15 @@ export const PublicHomeView: React.FC = () => {
               </div>
 
               <button
-                onClick={() => setPublicPage('employer_dashboard')}
+                onClick={() => {
+                  if (!currentUser) {
+                    setAuthModalRole('employer');
+                    setAuthModalOpen(true);
+                    showToast('Please login or register as an Employer to post a job opening.');
+                    return;
+                  }
+                  setPublicPage('employer_dashboard');
+                }}
                 className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <span>Post Employer Job Now</span>

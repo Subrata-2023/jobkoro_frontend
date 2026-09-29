@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { ShieldCheck, Lock, CheckCircle2, ArrowLeft, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { ShieldCheck, Lock, ArrowLeft, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 export const AdminLoginGuard: React.FC = () => {
   const {
@@ -10,8 +10,8 @@ export const AdminLoginGuard: React.FC = () => {
     showToast,
   } = useApp();
 
-  const [email, setEmail] = useState('sourav.admin@kormosathi.com');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -110,23 +110,6 @@ export const AdminLoginGuard: React.FC = () => {
               <span>{errorMsg}</span>
             </div>
           )}
-
-          {/* Quick 1-Click Super Admin Login Button */}
-          <button
-            type="button"
-            onClick={() => handleAdminLogin('sourav.admin@kormosathi.com')}
-            disabled={isLoading}
-            className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-xs shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>One-Click Login as Super Admin (Sourav Ganguly)</span>
-          </button>
-
-          <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-slate-200"></div>
-            <span className="flex-shrink mx-3 text-slate-400 text-[11px] font-bold uppercase tracking-wider">or sign in manually</span>
-            <div className="flex-grow border-t border-slate-200"></div>
-          </div>
 
           {/* Manual Super Admin Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
