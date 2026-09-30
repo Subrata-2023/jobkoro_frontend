@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export const ModalHandler: React.FC = () => {
-  const { selectedModalItem, setSelectedModalItem, modalType, setModalType, navigation } = useApp();
+  const { selectedModalItem, setSelectedModalItem, modalType, setModalType, navigation, showToast } = useApp();
   const {
     addUser,
     updateUser,
@@ -45,6 +45,12 @@ export const ModalHandler: React.FC = () => {
     addMasterItem,
     updateMasterItem,
     deleteMasterItem,
+    addBlog,
+    updateBlog,
+    deleteBlog,
+    addContentItem,
+    updateContentItem,
+    deleteContentItem,
   } = useData();
 
   // Local form state
@@ -1829,6 +1835,500 @@ export const ModalHandler: React.FC = () => {
           </div>
         </Modal>
       )}
+
+      {/* ----------------- DYNAMIC BLOG CMS MODALS ----------------- */}
+      {(modalType === 'add_blog' ||
+        modalType === 'edit_blog' ||
+        (modalType === 'add_content' && navigation.activeSubModule === 'content_blog') ||
+        (modalType === 'edit_content' && selectedModalItem?.type === 'Blog')) && (
+        <Modal
+          isOpen={true}
+          onClose={handleClose}
+          title={selectedModalItem ? 'Edit Blog Article' : 'Create & Publish New Blog Article'}
+          subtitle="Configure article headline, author credentials, featured image, SEO slug, and full editorial content"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setIsSubmitting(true);
+
+              const rawTags = formData.tags !== undefined ? formData.tags : selectedModalItem?.tags;
+              const formattedTags = Array.isArray(rawTags)
+                ? rawTags
+                : typeof rawTags === 'string'
+                ? rawTags.split(',').map((t: string) => t.trim()).filter(Boolean)
+                : ['Career Advice'];
+
+              const payload: any = {
+                title: formData.title || selectedModalItem?.title || 'Untitled Article',
+                slug:
+                  formData.slug ||
+                  selectedModalItem?.slug ||
+                  (formData.title || selectedModalItem?.title || '')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/(^-|-$)+/g, ''),
+                type: 'Blog',
+                category: formData.category || selectedModalItem?.category || 'Career Advice',
+                author: formData.author || selectedModalItem?.author || 'JOBKORO Career Desk',
+                authorRole: formData.authorRole || selectedModalItem?.authorRole || 'Career Strategist & Hiring Analyst',
+                authorAvatar:
+                  formData.authorAvatar ||
+                  selectedModalItem?.authorAvatar ||
+                  'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=200',
+                readTime: formData.readTime || selectedModalItem?.readTime || '5 min read',
+                status: formData.status || selectedModalItem?.status || 'Published',
+                isFeatured: formData.isFeatured !== undefined ? formData.isFeatured : Boolean(selectedModalItem?.isFeatured),
+                image:
+                  formData.image ||
+                  selectedModalItem?.image ||
+                  'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1200',
+                summary: formData.summary || selectedModalItem?.summary || '',
+                content:
+                  formData.content ||
+                  selectedModalItem?.content ||
+                  'Write comprehensive, actionable guidance for Indian job seekers and employers here.',
+                tags: formattedTags,
+                views: formData.views !== undefined ? Number(formData.views) : selectedModalItem?.views || 0,
+              };
+
+              try {
+                if (selectedModalItem && selectedModalItem.id) {
+                  await updateBlog(selectedModalItem.id, payload);
+                  showToast('Blog article updated successfully!');
+                } else {
+                  await addBlog(payload);
+                  showToast('New blog article published to Jobkoro!');
+                }
+              } catch (err) {
+                console.error(err);
+              } finally {
+                setIsSubmitting(false);
+                handleClose();
+              }
+            }}
+            className="space-y-4 text-xs"
+          >
+            {/* Title & Slug */}
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                  Article Title / Headline <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  defaultValue={formData.title || selectedModalItem?.title || ''}
+                  onChange={(e) => {
+                    const titleVal = e.target.value;
+                    const autoSlug = titleVal
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/(^-|-$)+/g, '');
+                    setFormData({
+                      ...formData,
+                      title: titleVal,
+                      ...(!formData.slug && !selectedModalItem?.slug ? { slug: autoSlug } : {}),
+                    });
+                  }}
+                  placeholder="e.g. Top 10 High-Paying IT Skills in India for 2026"
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500 font-semibold"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                    URL Slug (SEO friendly)
+                  </label>
+                  <div className="flex items-center rounded-xl bg-slate-950 border border-slate-800 overflow-hidden">
+                    <span className="px-2.5 py-2.5 text-[10px] text-slate-500 bg-slate-900 border-r border-slate-800 select-none">
+                      /blog/
+                    </span>
+                    <input
+                      type="text"
+                      value={
+                        formData.slug !== undefined
+                          ? formData.slug
+                          : selectedModalItem?.slug || ''
+                      }
+                      onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                      placeholder="top-10-it-skills-2026"
+                      className="w-full p-2 bg-transparent text-slate-200 outline-none text-xs font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                    Category <span className="text-rose-400">*</span>
+                  </label>
+                  <select
+                    defaultValue={formData.category || selectedModalItem?.category || 'Career Advice'}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500 font-bold text-orange-400"
+                  >
+                    <option value="Career Advice">Career Advice</option>
+                    <option value="Resume Tips">Resume Tips</option>
+                    <option value="Interview Prep">Interview Prep</option>
+                    <option value="Salary Trends">Salary Trends</option>
+                    <option value="Govt Jobs">Govt Jobs</option>
+                    <option value="Work Culture">Work Culture</option>
+                    <option value="Software & IT">Software & IT</option>
+                    <option value="Hiring Trends">Hiring Trends</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Author Credentials & Read Time */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Author Name</label>
+                <input
+                  type="text"
+                  defaultValue={formData.author || selectedModalItem?.author || 'JOBKORO Career Desk'}
+                  onChange={(e) => setFormData({ ...formData, author: e.target.value })}
+                  placeholder="e.g. Amitabh Dutta"
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Author Title / Role</label>
+                <input
+                  type="text"
+                  defaultValue={formData.authorRole || selectedModalItem?.authorRole || 'Career Strategist & Hiring Analyst'}
+                  onChange={(e) => setFormData({ ...formData, authorRole: e.target.value })}
+                  placeholder="e.g. Senior HR Consultant"
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Estimated Read Time</label>
+                <input
+                  type="text"
+                  defaultValue={formData.readTime || selectedModalItem?.readTime || '5 min read'}
+                  onChange={(e) => setFormData({ ...formData, readTime: e.target.value })}
+                  placeholder="e.g. 6 min read"
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500"
+                />
+              </div>
+            </div>
+
+            {/* Publication Status & Feature Switch */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-2xl bg-slate-950 border border-slate-800 items-center">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Publication Status</label>
+                <select
+                  defaultValue={formData.status || selectedModalItem?.status || 'Published'}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                  className="w-full p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 outline-none focus:border-orange-500 font-bold"
+                >
+                  <option value="Published">Published (Live)</option>
+                  <option value="Draft">Draft (Internal)</option>
+                  <option value="Scheduled">Scheduled</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Reader Views Count</label>
+                <input
+                  type="number"
+                  defaultValue={formData.views !== undefined ? formData.views : selectedModalItem?.views || 0}
+                  onChange={(e) => setFormData({ ...formData, views: Number(e.target.value) })}
+                  className="w-full p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 pt-4 sm:pt-0">
+                <input
+                  type="checkbox"
+                  id="modal_is_featured"
+                  defaultChecked={formData.isFeatured !== undefined ? formData.isFeatured : Boolean(selectedModalItem?.isFeatured)}
+                  onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
+                  className="w-4 h-4 rounded bg-slate-900 border-slate-700 text-orange-500 focus:ring-orange-500"
+                />
+                <label htmlFor="modal_is_featured" className="text-xs font-bold text-amber-300 cursor-pointer">
+                  ⭐ Highlight as Featured Story
+                </label>
+              </div>
+            </div>
+
+            {/* Cover Image & Presets */}
+            <div className="space-y-2">
+              <label className="block text-[11px] font-bold text-slate-300">
+                Featured Cover Image URL
+              </label>
+              <input
+                type="url"
+                value={
+                  formData.image !== undefined
+                    ? formData.image
+                    : selectedModalItem?.image ||
+                      'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1200'
+                }
+                onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                placeholder="https://images.unsplash.com/..."
+                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500 text-xs font-mono"
+              />
+
+              {/* Quick Image Presets */}
+              <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                <span className="text-[10px] text-slate-500 font-semibold">Quick image presets:</span>
+                {[
+                  { label: 'IT & Code', url: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1200' },
+                  { label: 'Resume', url: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&q=80&w=1200' },
+                  { label: 'Interview', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=1200' },
+                  { label: 'Salary/Money', url: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=1200' },
+                  { label: 'Govt Exam', url: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&q=80&w=1200' },
+                  { label: 'Office/Remote', url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=1200' },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, image: preset.url })}
+                    className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] font-semibold transition-colors"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Topic Tags */}
+            <div>
+              <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                Topic Tags (Comma-separated)
+              </label>
+              <input
+                type="text"
+                defaultValue={
+                  Array.isArray(formData.tags || selectedModalItem?.tags)
+                    ? (formData.tags || selectedModalItem?.tags).join(', ')
+                    : formData.tags || selectedModalItem?.tags || 'IT Jobs, Career Growth, Interview Tips'
+                }
+                onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                placeholder="e.g. React, Full Stack, Salary, Interview Prep"
+                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500"
+              />
+            </div>
+
+            {/* Summary / Excerpt */}
+            <div>
+              <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                Short Summary / Lead Excerpt <span className="text-rose-400">*</span>
+              </label>
+              <textarea
+                rows={2}
+                required
+                defaultValue={formData.summary || selectedModalItem?.summary || ''}
+                onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
+                placeholder="Brief 2-3 sentence overview that appears in search results and social cards..."
+                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500 resize-none"
+              />
+            </div>
+
+            {/* Full Markdown Editorial Content */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[11px] font-bold text-slate-300">
+                  Full Article Body Content (Markdown Supported) <span className="text-rose-400">*</span>
+                </label>
+                <span className="text-[10px] text-slate-500 font-mono">
+                  Tip: Use ## for Headings, - for bullets, 1. for lists
+                </span>
+              </div>
+              <textarea
+                rows={10}
+                required
+                defaultValue={formData.content || selectedModalItem?.content || ''}
+                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                placeholder="## Introduction&#10;&#10;Write your article paragraphs here...&#10;&#10;### Section Subheading&#10;- Actionable bullet item 1&#10;- Actionable bullet item 2&#10;&#10;## Key Takeaways&#10;1. Key point one&#10;2. Key point two"
+                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500 font-mono text-xs leading-relaxed"
+              />
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="px-6 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold flex items-center gap-1.5 shadow-lg shadow-orange-600/30 disabled:opacity-50 cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{selectedModalItem ? 'Update & Save Changes' : 'Publish Article Live'}</span>
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* ----------------- DELETE BLOG / CONTENT CONFIRMATION MODAL ----------------- */}
+      {(modalType === 'delete_blog' || modalType === 'delete_content') && selectedModalItem && (
+        <Modal
+          isOpen={true}
+          onClose={handleClose}
+          title={selectedModalItem.type === 'Blog' ? 'Delete Blog Article' : 'Delete Content Item'}
+          subtitle={`Item ID: ${selectedModalItem.id}`}
+        >
+          <div className="space-y-4 text-xs">
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+              <div>
+                <h5 className="font-bold text-white text-xs mb-1">Permanent Removal</h5>
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Are you sure you want to permanently delete{' '}
+                  <strong className="text-white">"{selectedModalItem.title}"</strong>?
+                  {selectedModalItem.type === 'Blog' && (
+                    <span>
+                      {' '}This will remove the article from the public portal and database. This action cannot be undone.
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {selectedModalItem.author && (
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-slate-400">
+                <span>Author: <strong className="text-slate-200">{selectedModalItem.author}</strong></span>
+                <span>Category: <strong className="text-orange-400">{selectedModalItem.category || 'General'}</strong></span>
+                <span>Views: <strong className="text-slate-200">{selectedModalItem.views || 0}</strong></span>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (selectedModalItem.type === 'Blog' || modalType === 'delete_blog') {
+                    await deleteBlog(selectedModalItem.id);
+                    showToast('Blog article deleted successfully!');
+                  } else {
+                    deleteContentItem(selectedModalItem.id);
+                    showToast('Content item deleted successfully!');
+                  }
+                  handleClose();
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold flex items-center gap-1.5 shadow-lg shadow-rose-600/30 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Confirm Delete</span>
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* ----------------- GENERIC STATIC CONTENT MODAL (Pages, Banners, FAQs) ----------------- */}
+      {(modalType === 'add_content' || modalType === 'edit_content') &&
+        navigation.activeSubModule !== 'content_blog' &&
+        selectedModalItem?.type !== 'Blog' && (
+          <Modal
+            isOpen={true}
+            onClose={handleClose}
+            title={selectedModalItem ? `Edit ${selectedModalItem.type || 'Content'}` : 'Create New Platform Content'}
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const itemPayload = {
+                  title: formData.title || selectedModalItem?.title || 'New Content Page',
+                  type: formData.type || selectedModalItem?.type || 'Page',
+                  status: formData.status || selectedModalItem?.status || 'Published',
+                  placement: formData.placement || selectedModalItem?.placement || 'Platform',
+                  content: formData.content || selectedModalItem?.content || '',
+                  views: formData.views !== undefined ? Number(formData.views) : selectedModalItem?.views || 100,
+                };
+
+                if (selectedModalItem && selectedModalItem.id) {
+                  updateContentItem(selectedModalItem.id, itemPayload);
+                  showToast('Content updated successfully!');
+                } else {
+                  addContentItem(itemPayload);
+                  showToast('Content created successfully!');
+                }
+                handleClose();
+              }}
+              className="space-y-4 text-xs"
+            >
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Title / Headline *</label>
+                <input
+                  type="text"
+                  required
+                  defaultValue={formData.title || selectedModalItem?.title || ''}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Type</label>
+                  <select
+                    defaultValue={formData.type || selectedModalItem?.type || 'Page'}
+                    onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500 font-bold"
+                  >
+                    <option value="Page">Static Page</option>
+                    <option value="Banner">Banner</option>
+                    <option value="FAQ">FAQ</option>
+                    <option value="Testimonial">Testimonial</option>
+                    <option value="Announcement">Announcement</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Status</label>
+                  <select
+                    defaultValue={formData.status || selectedModalItem?.status || 'Published'}
+                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500 font-bold"
+                  >
+                    <option value="Published">Published</option>
+                    <option value="Draft">Draft</option>
+                    <option value="Scheduled">Scheduled</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">Content Body</label>
+                <textarea
+                  rows={4}
+                  defaultValue={formData.content || selectedModalItem?.content || ''}
+                  onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-indigo-500 resize-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                <button type="button" onClick={handleClose} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold">
+                  Cancel
+                </button>
+                <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">
+                  Save Content
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )}
     </>
   );
 };

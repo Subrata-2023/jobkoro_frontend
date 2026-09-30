@@ -28,6 +28,7 @@ export const PublicHomeView: React.FC = () => {
     setAuthModalRole,
     currentUser,
     showToast,
+    navigateToBlog,
   } = useApp();
   const { jobs, categories, contentItems } = useData();
 
@@ -382,8 +383,8 @@ export const PublicHomeView: React.FC = () => {
           </div>
 
           <button
-            onClick={() => setPublicPage('career_advice')}
-            className="text-xs font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1"
+            onClick={() => setPublicPage('blogs')}
+            className="text-xs font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer"
           >
             <span>Read All Articles</span>
             <ArrowRight className="w-4 h-4" />
@@ -394,27 +395,32 @@ export const PublicHomeView: React.FC = () => {
           {contentItems.filter((c) => c.type === 'Blog').slice(0, 2).map((article) => (
             <div
               key={article.id}
-              onClick={() => setPublicPage('career_advice')}
-              className="bg-white border border-slate-200 hover:border-orange-500/50 rounded-3xl overflow-hidden cursor-pointer transition-all hover:scale-[1.01] flex flex-col sm:flex-row shadow-sm"
+              onClick={() => navigateToBlog(article.slug || article.id)}
+              className="bg-white border border-slate-200 hover:border-orange-500/50 rounded-3xl overflow-hidden cursor-pointer transition-all hover:scale-[1.01] flex flex-col sm:flex-row shadow-sm hover:shadow-md group"
             >
               {article.image && (
                 <img
                   src={article.image}
                   alt={article.title}
-                  className="sm:w-48 h-44 object-cover shrink-0"
+                  className="sm:w-48 h-44 object-cover shrink-0 group-hover:scale-105 transition-transform duration-300"
                 />
               )}
-              <div className="p-5 flex flex-col justify-between space-y-2">
+              <div className="p-5 flex flex-col justify-between space-y-2 flex-1">
                 <div>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-200">
                     {article.category || 'Career Advice'}
                   </span>
-                  <h3 className="font-black text-sm text-slate-900 mt-2 hover:text-orange-600 transition-colors">
+                  <h3 className="font-black text-sm text-slate-900 mt-2 group-hover:text-orange-600 transition-colors line-clamp-2">
                     {article.title}
                   </h3>
-                  <p className="text-slate-600 text-xs line-clamp-2 mt-1 leading-relaxed">{article.content}</p>
+                  <p className="text-slate-600 text-xs line-clamp-2 mt-1 leading-relaxed">
+                    {article.summary || article.content}
+                  </p>
                 </div>
-                <div className="text-[11px] text-slate-400 font-medium">By {article.author} • {article.updatedAt}</div>
+                <div className="text-[11px] text-slate-400 font-medium flex items-center justify-between pt-2 border-t border-slate-100">
+                  <span>By {article.author}</span>
+                  <span className="text-orange-600 font-bold group-hover:translate-x-0.5 transition-transform">Read →</span>
+                </div>
               </div>
             </div>
           ))}

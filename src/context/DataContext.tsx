@@ -15,6 +15,7 @@ import type {
   ActivityLogItem,
 } from '../types';
 import { api } from '../services/api';
+import { mockContentItems } from '../data/mockData';
 
 interface DataContextType {
   // State lists
@@ -27,6 +28,7 @@ interface DataContextType {
   subcategories: MasterDataItem[];
   skills: MasterDataItem[];
   contentItems: ContentItem[];
+  blogs: ContentItem[];
   payments: PaymentItem[];
   plans: PlanItem[];
   messages: MessageItem[];
@@ -94,6 +96,13 @@ interface DataContextType {
   updateContentItem: (id: string, item: Partial<ContentItem>) => void;
   deleteContentItem: (id: string) => void;
 
+  // Dedicated Dynamic Blog actions
+  addBlog: (blog: Omit<ContentItem, 'id' | 'updatedAt'>) => Promise<ContentItem>;
+  updateBlog: (id: string, blog: Partial<ContentItem>) => Promise<void>;
+  deleteBlog: (id: string) => Promise<void>;
+  incrementBlogViews: (idOrSlug: string) => void;
+  fetchBlogs: () => Promise<void>;
+
   // Plan & Payment actions
   addPlan: (plan: Omit<PlanItem, 'id' | 'activeSubscribers'>) => void;
   updatePlan: (id: string, plan: Partial<PlanItem>) => void;
@@ -143,7 +152,17 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   
   const [contentItems, setContentItems] = useState<ContentItem[]>(() => {
     const local = localStorage.getItem('jobkoro_content');
-    return local ? JSON.parse(local) : [];
+    if (local) {
+      try {
+        const parsed = JSON.parse(local);
+        if (Array.isArray(parsed) && parsed.length >= 3) {
+          return parsed;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return mockContentItems;
   });
 
   const [payments, setPayments] = useState<PaymentItem[]>([]);
@@ -253,7 +272,46 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     api.getAdminUsers()
       .then((data: any) => { if (Array.isArray(data)) setAdminUsers(data); })
       .catch(() => {});
+
+    fetchBlogs();
   }, []);
+
+  const mapBlogFromApi = (item: any): ContentItem => ({
+    id: String(item.id).startsWith('BLOG-') || String(item.id).startsWith('CNT-') ? String(item.id) : `BLOG-${item.id}`,
+    slug: item.slug || String(item.id),
+    title: item.title,
+    type: 'Blog',
+    category: item.category || 'Career Advice',
+    author: item.author || 'JOBKORO Career Desk',
+    authorRole: item.author_role || item.authorRole || 'Career Strategist & HR Expert',
+    authorAvatar: item.author_avatar || item.authorAvatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=200',
+    summary: item.summary || (item.content ? item.content.slice(0, 160) + '...' : ''),
+    content: item.content || '',
+    image: item.image || 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1200',
+    tags: Array.isArray(item.tags) ? item.tags : (typeof item.tags === 'string' ? item.tags.split(',').map((t: string) => t.trim()) : ['Career Advice']),
+    readTime: item.read_time || item.readTime || '5 min read',
+    views: Number(item.views || 0),
+    status: item.status || 'Published',
+    isFeatured: Boolean(item.is_featured ?? item.isFeatured),
+    updatedAt: item.updated_at ? item.updated_at.split('T')[0] : (item.updatedAt || new Date().toISOString().split('T')[0]),
+    publishedAt: item.published_at ? item.published_at.split('T')[0] : (item.publishedAt || item.updatedAt || new Date().toISOString().split('T')[0]),
+  });
+
+  const fetchBlogs = async () => {
+    try {
+      const res: any = await api.getBlogs({ admin: true });
+      const rawBlogs = res?.data || (Array.isArray(res) ? res : []);
+      if (Array.isArray(rawBlogs) && rawBlogs.length > 0) {
+        const mappedBlogs = rawBlogs.map(mapBlogFromApi);
+        setContentItems((prev) => {
+          const nonBlogs = prev.filter((c) => c.type !== 'Blog');
+          return [...mappedBlogs, ...nonBlogs];
+        });
+      }
+    } catch (err) {
+      console.warn('[DataContext] Backend blogs fetch failed, using local/mock state:', err);
+    }
+  };
 
   // Helper log generator
   const logAction = (action: string, module: string) => {
@@ -538,8 +596,112 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     logAction(`Deleted Master Data Item (${type}): ${id}`, 'Master Data');
   };
 
+  // Dedicated Dynamic Blog actions
+  const addBlog = async (blogData: Omit<ContentItem, 'id' | 'updatedAt'>): Promise<ContentItem> => {
+    const slug = blogData.slug || blogData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+    const newBlog: ContentItem = {
+      ...blogData,
+      id: `BLOG-${Date.now().toString().slice(-4)}`,
+      slug,
+      type: 'Blog',
+      author: blogData.author || 'JOBKORO Career Desk',
+      authorRole: blogData.authorRole || 'Career Strategist & HR Expert',
+      authorAvatar: blogData.authorAvatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=200',
+      category: blogData.category || 'Career Advice',
+      views: blogData.views || 0,
+      status: blogData.status || 'Published',
+      readTime: blogData.readTime || '5 min read',
+      updatedAt: new Date().toISOString().split('T')[0],
+      publishedAt: new Date().toISOString().split('T')[0],
+    };
+
+    setContentItems((prev) => [newBlog, ...prev.filter((c) => c.id !== newBlog.id && c.slug !== newBlog.slug)]);
+    logAction(`Published New Blog Article: ${newBlog.title}`, 'Content');
+
+    try {
+      const apiPayload = {
+        title: newBlog.title,
+        slug: newBlog.slug,
+        category: newBlog.category,
+        author: newBlog.author,
+        author_role: newBlog.authorRole,
+        author_avatar: newBlog.authorAvatar,
+        summary: newBlog.summary,
+        content: newBlog.content,
+        image: newBlog.image,
+        tags: newBlog.tags,
+        read_time: newBlog.readTime,
+        status: newBlog.status,
+        is_featured: newBlog.isFeatured,
+      };
+      const res: any = await api.createBlog(apiPayload);
+      if (res?.data) {
+        const created = mapBlogFromApi(res.data);
+        setContentItems((prev) => [created, ...prev.filter((c) => c.id !== newBlog.id && c.id !== created.id)]);
+        return created;
+      }
+    } catch (err) {
+      console.warn('[DataContext] Backend API blog creation failed, saved locally:', err);
+    }
+
+    return newBlog;
+  };
+
+  const updateBlog = async (id: string, updatedFields: Partial<ContentItem>) => {
+    setContentItems((prev) =>
+      prev.map((c) =>
+        c.id === id || c.slug === id
+          ? { ...c, ...updatedFields, updatedAt: new Date().toISOString().split('T')[0] }
+          : c
+      )
+    );
+    logAction(`Updated Blog Article: ${id}`, 'Content');
+
+    try {
+      const cleanId = id.replace(/^BLOG-/, '');
+      const apiPayload: any = { ...updatedFields };
+      if (updatedFields.authorRole !== undefined) apiPayload.author_role = updatedFields.authorRole;
+      if (updatedFields.authorAvatar !== undefined) apiPayload.author_avatar = updatedFields.authorAvatar;
+      if (updatedFields.readTime !== undefined) apiPayload.read_time = updatedFields.readTime;
+      if (updatedFields.isFeatured !== undefined) apiPayload.is_featured = updatedFields.isFeatured;
+      await api.updateBlog(cleanId, apiPayload);
+    } catch (err) {
+      console.warn('[DataContext] Backend API blog update failed, saved locally:', err);
+    }
+  };
+
+  const deleteBlog = async (id: string) => {
+    setContentItems((prev) => prev.filter((c) => c.id !== id && c.slug !== id));
+    logAction(`Deleted Blog Article: ${id}`, 'Content');
+
+    try {
+      const cleanId = id.replace(/^BLOG-/, '');
+      await api.deleteBlog(cleanId);
+    } catch (err) {
+      console.warn('[DataContext] Backend API blog delete failed, removed locally:', err);
+    }
+  };
+
+  const incrementBlogViews = (idOrSlug: string) => {
+    setContentItems((prev) =>
+      prev.map((c) => {
+        if (c.id === idOrSlug || c.slug === idOrSlug) {
+          return { ...c, views: (c.views || 0) + 1 };
+        }
+        return c;
+      })
+    );
+
+    const cleanId = idOrSlug.replace(/^BLOG-/, '');
+    api.getBlog(cleanId).catch(() => {});
+  };
+
   // Content Handlers
   const addContentItem = (itemData: Omit<ContentItem, 'id' | 'updatedAt'>) => {
+    if (itemData.type === 'Blog') {
+      addBlog(itemData);
+      return;
+    }
     const newItem: ContentItem = {
       ...itemData,
       id: `CNT-${Date.now().toString().slice(-3)}`,
@@ -547,16 +709,28 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
     setContentItems((prev) => [newItem, ...prev]);
     logAction(`Added Content Item: ${newItem.title}`, 'Content');
+    api.createContent(itemData.type.toLowerCase(), newItem).catch(() => {});
   };
 
   const updateContentItem = (id: string, updatedFields: Partial<ContentItem>) => {
+    if (updatedFields.type === 'Blog' || id.startsWith('BLOG-')) {
+      updateBlog(id, updatedFields);
+      return;
+    }
     setContentItems((prev) => prev.map((c) => (c.id === id ? { ...c, ...updatedFields } : c)));
     logAction(`Updated Content Item ${id}`, 'Content');
+    api.updateContent(updatedFields.type?.toLowerCase() || 'page', id, updatedFields).catch(() => {});
   };
 
   const deleteContentItem = (id: string) => {
+    const item = contentItems.find((c) => c.id === id);
+    if (item?.type === 'Blog' || id.startsWith('BLOG-')) {
+      deleteBlog(id);
+      return;
+    }
     setContentItems((prev) => prev.filter((c) => c.id !== id));
     logAction(`Deleted Content Item: ${id}`, 'Content');
+    api.deleteContent(item?.type?.toLowerCase() || 'page', id).catch(() => {});
   };
 
   // Plan & Payment Handlers
@@ -673,6 +847,12 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         addContentItem,
         updateContentItem,
         deleteContentItem,
+        blogs: contentItems.filter((c) => c.type === 'Blog'),
+        addBlog,
+        updateBlog,
+        deleteBlog,
+        incrementBlogViews,
+        fetchBlogs,
         addPlan,
         updatePlan,
         deletePlan,

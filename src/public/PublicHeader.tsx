@@ -15,6 +15,7 @@ import {
   X,
   Sparkles,
   KeyRound,
+  BookOpen,
 } from 'lucide-react';
 
 export const PublicHeader: React.FC = () => {
@@ -38,6 +39,7 @@ export const PublicHeader: React.FC = () => {
   const navItems = [
     { key: 'home', label: 'Home', icon: <Briefcase className="w-4 h-4" /> },
     { key: 'jobs', label: 'Find Jobs', icon: <Search className="w-4 h-4" /> },
+    { key: 'blogs', label: 'Career Blog', icon: <BookOpen className="w-4 h-4" /> },
     { key: 'about', label: 'About', icon: <Building2 className="w-4 h-4" /> },
     { key: 'contact', label: 'Contact', icon: <PhoneCall className="w-4 h-4" /> },
   ];

@@ -12,6 +12,8 @@ export type PublicPage =
   | 'about'
   | 'contact'
   | 'career_advice'
+  | 'blogs'
+  | 'blog_detail'
   | 'privacy'
   | 'terms'
   | 'faq';
@@ -174,14 +176,24 @@ export interface ContentItem {
   slug?: string;
   type: 'Page' | 'Blog' | 'Banner' | 'FAQ' | 'Testimonial' | 'Announcement';
   author?: string;
+  authorRole?: string;
+  authorAvatar?: string;
   status: 'Published' | 'Draft' | 'Scheduled';
   updatedAt: string;
+  createdAt?: string;
+  publishedAt?: string;
   views?: number;
   image?: string;
   placement?: string;
   content?: string;
+  summary?: string;
   category?: string;
+  tags?: string[];
+  readTime?: string;
+  isFeatured?: boolean;
 }
+
+export type BlogItem = ContentItem;
 
 export interface PaymentItem {
   id: string;

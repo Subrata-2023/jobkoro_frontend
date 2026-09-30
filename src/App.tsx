@@ -23,6 +23,7 @@ import { EmployerDashboardView } from './public/EmployerDashboardView';
 import { PublicAboutView } from './public/PublicAboutView';
 import { PublicContactView } from './public/PublicContactView';
 import { PublicCareerAdviceView } from './public/PublicCareerAdviceView';
+import { PublicBlogDetailView } from './public/PublicBlogDetailView';
 import { PublicPrivacyTermsView } from './public/PublicPrivacyTermsView';
 import { PublicFAQView } from './public/PublicFAQView';
 
@@ -63,8 +64,11 @@ const MainLayout: React.FC = () => {
         return <PublicAboutView />;
       case 'contact':
         return <PublicContactView />;
+      case 'blogs':
       case 'career_advice':
         return <PublicCareerAdviceView />;
+      case 'blog_detail':
+        return <PublicBlogDetailView />;
       case 'privacy':
       case 'terms':
         return <PublicPrivacyTermsView />;

@@ -16,6 +16,9 @@ interface AppContextType {
   setPublicPage: (page: PublicPage) => void;
   selectedJobId: string | null;
   setSelectedJobId: (id: string | null) => void;
+  selectedBlogSlug: string | null;
+  setSelectedBlogSlug: (slug: string | null) => void;
+  navigateToBlog: (slugOrId: string) => void;
   publicFilter: PublicJobFilter;
   setPublicFilter: React.Dispatch<React.SetStateAction<PublicJobFilter>>;
   resetPublicFilter: () => void;
@@ -71,12 +74,13 @@ interface ParsedRoute {
   portalMode: PortalMode;
   publicPage: PublicPage;
   selectedJobId: string | null;
+  selectedBlogSlug: string | null;
   adminModule: string;
 }
 
 export const parseRouteFromUrl = (): ParsedRoute => {
   if (typeof window === 'undefined') {
-    return { portalMode: 'public', publicPage: 'home', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'home', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
   let path = window.location.pathname || '/';
@@ -96,62 +100,69 @@ export const parseRouteFromUrl = (): ParsedRoute => {
       portalMode: 'admin',
       publicPage: 'home',
       selectedJobId: null,
+      selectedBlogSlug: null,
       adminModule: mod,
     };
   }
 
   if (lowerPath === '/jobs') {
-    return { portalMode: 'public', publicPage: 'jobs', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'jobs', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
   if (lowerPath.startsWith('/job/')) {
     const id = cleanPath.replace(/^\/job\//i, '').toUpperCase();
-    return { portalMode: 'public', publicPage: 'job_detail', selectedJobId: id, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'job_detail', selectedJobId: id, selectedBlogSlug: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath === '/blogs' || lowerPath === '/career-advice') {
+    return { portalMode: 'public', publicPage: 'blogs', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
+  }
+
+  if (lowerPath.startsWith('/blog/')) {
+    const slug = cleanPath.replace(/^\/blog\//i, '');
+    return { portalMode: 'public', publicPage: 'blog_detail', selectedJobId: null, selectedBlogSlug: slug, adminModule: 'dashboard' };
   }
 
   if (lowerPath === '/about') {
-    return { portalMode: 'public', publicPage: 'about', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'about', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
   if (lowerPath === '/contact') {
-    return { portalMode: 'public', publicPage: 'contact', selectedJobId: null, adminModule: 'dashboard' };
-  }
-
-  if (lowerPath === '/career-advice') {
-    return { portalMode: 'public', publicPage: 'career_advice', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'contact', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
   if (lowerPath === '/privacy-policy' || lowerPath === '/privacy') {
-    return { portalMode: 'public', publicPage: 'privacy', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'privacy', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
   if (lowerPath === '/terms-of-service' || lowerPath === '/terms') {
-    return { portalMode: 'public', publicPage: 'terms', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'terms', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
   if (lowerPath === '/faq') {
-    return { portalMode: 'public', publicPage: 'faq', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'faq', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
   if (lowerPath === '/candidate-dashboard') {
-    return { portalMode: 'public', publicPage: 'candidate_dashboard', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'candidate_dashboard', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
   if (lowerPath === '/employer-dashboard') {
-    return { portalMode: 'public', publicPage: 'employer_dashboard', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'employer_dashboard', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
   if (lowerPath === '/companies') {
-    return { portalMode: 'public', publicPage: 'companies', selectedJobId: null, adminModule: 'dashboard' };
+    return { portalMode: 'public', publicPage: 'companies', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
   }
 
-  return { portalMode: 'public', publicPage: 'home', selectedJobId: null, adminModule: 'dashboard' };
+  return { portalMode: 'public', publicPage: 'home', selectedJobId: null, selectedBlogSlug: null, adminModule: 'dashboard' };
 };
 
 const getPathFromState = (
   mode: PortalMode,
   page: PublicPage,
   jobId: string | null,
+  blogSlug: string | null,
   activeModule: string
 ): string => {
   if (mode === 'admin') {
@@ -162,12 +173,16 @@ const getPathFromState = (
       return '/jobs';
     case 'job_detail':
       return jobId ? `/job/${jobId.toLowerCase()}` : '/jobs';
+    case 'blogs':
+      return '/blogs';
+    case 'career_advice':
+      return '/career-advice';
+    case 'blog_detail':
+      return blogSlug ? `/blog/${blogSlug.toLowerCase()}` : '/blogs';
     case 'about':
       return '/about';
     case 'contact':
       return '/contact';
-    case 'career_advice':
-      return '/career-advice';
     case 'privacy':
       return '/privacy-policy';
     case 'terms':
@@ -195,6 +210,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [portalMode, setPortalModeState] = useState<PortalMode>(initialRoute.portalMode);
   const [publicPage, setPublicPageState] = useState<PublicPage>(initialRoute.publicPage);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(initialRoute.selectedJobId);
+  const [selectedBlogSlug, setSelectedBlogSlug] = useState<string | null>(initialRoute.selectedBlogSlug);
   const [publicFilter, setPublicFilter] = useState<PublicJobFilter>(defaultFilter);
   const [navigation, setNavigation] = useState<NavigationState>({
     activeModule: initialRoute.adminModule || 'dashboard',
@@ -275,7 +291,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Sync state to HTML5 Path Slugs
   useEffect(() => {
-    const targetPath = getPathFromState(portalMode, publicPage, selectedJobId, navigation.activeModule);
+    const targetPath = getPathFromState(portalMode, publicPage, selectedJobId, selectedBlogSlug, navigation.activeModule);
 
     // On initial mount, preserve current browser URL and do not overwrite history
     if (isFirstRender.current) {
@@ -289,7 +305,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (window.location.pathname.toLowerCase() !== targetPath.toLowerCase()) {
       window.history.pushState(null, '', targetPath);
     }
-  }, [portalMode, publicPage, selectedJobId, navigation.activeModule]);
+  }, [portalMode, publicPage, selectedJobId, selectedBlogSlug, navigation.activeModule]);
 
   // Sync state from URL on browser back/forward (popstate and hashchange)
   useEffect(() => {
@@ -298,6 +314,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setPortalModeState(route.portalMode);
       setPublicPageState(route.publicPage);
       setSelectedJobId(route.selectedJobId);
+      setSelectedBlogSlug(route.selectedBlogSlug);
       setNavigation({
         activeModule: route.adminModule || 'dashboard',
         activeSubModule: route.adminModule || 'dashboard',
@@ -321,6 +338,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setPortalModeState('public');
     localStorage.setItem('jobkoro_portal_mode', 'public');
     setPublicPageState(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToBlog = (slugOrId: string) => {
+    setSelectedBlogSlug(slugOrId);
+    setPortalModeState('public');
+    localStorage.setItem('jobkoro_portal_mode', 'public');
+    setPublicPageState('blog_detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -372,6 +397,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setPublicPage,
         selectedJobId,
         setSelectedJobId,
+        selectedBlogSlug,
+        setSelectedBlogSlug,
+        navigateToBlog,
         publicFilter,
         setPublicFilter,
         resetPublicFilter,

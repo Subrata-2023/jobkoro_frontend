@@ -157,6 +157,23 @@ export const api = {
   updateMasterData: (type: string, id: string, data: any) => apiRequest(`/master-data/${type}/${id}`, 'PUT', data),
   deleteMasterData: (type: string, id: string) => apiRequest(`/master-data/${type}/${id}`, 'DELETE'),
 
+  // Blog & Career Articles Dynamic CMS
+  getBlogs: (params?: { category?: string; search?: string; status?: string; admin?: boolean; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.category && params.category !== 'All') q.append('category', params.category);
+    if (params?.search) q.append('search', params.search);
+    if (params?.status) q.append('status', params.status);
+    if (params?.admin) q.append('admin', '1');
+    if (params?.limit) q.append('limit', String(params.limit));
+    const qs = q.toString() ? `?${q.toString()}` : '';
+    return apiRequest<{ status: string; count: number; data: any[] }>(`/blogs${qs}`);
+  },
+  getBlog: (idOrSlug: string) => apiRequest<{ status: string; data: any; related?: any[] }>(`/blogs/${idOrSlug}`),
+  createBlog: (data: any) => apiRequest<{ status: string; message: string; data: any }>('/blogs', 'POST', data),
+  updateBlog: (id: string, data: any) => apiRequest<{ status: string; message: string; data: any }>(`/blogs/${id}`, 'PUT', data),
+  deleteBlog: (id: string) => apiRequest<{ status: string; message: string }>(`/blogs/${id}`, 'DELETE'),
+  getBlogCategories: () => apiRequest<{ status: string; data: { category: string; count: number }[] }>('/blogs/categories'),
+
   // Content resource
   getContent: (type: string) => apiRequest(`/content/${type}`),
   createContent: (type: string, data: any) => apiRequest(`/content/${type}`, 'POST', data),

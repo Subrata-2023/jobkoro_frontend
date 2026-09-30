@@ -530,28 +530,228 @@ export const mockMasterSkills: MasterDataItem[] = [
 
 export const mockContentItems: ContentItem[] = [
   {
-    id: 'CNT-101',
+    id: 'BLOG-1',
+    slug: 'top-10-high-paying-it-skills-in-india-2026',
     title: 'Top 10 High-Paying IT Skills in India for 2026',
     type: 'Blog',
-    author: 'JOBKORO Career Desk',
-    status: 'Published',
-    updatedAt: '2026-02-18',
-    views: 4820,
     category: 'Career Advice',
-    image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=800',
-    content: 'Discover how React 19, Cloud DevOps, AI Engineering, and Data Science are commanding top salary packages across Bengaluru, Hyderabad, Pune, and Delhi NCR.'
+    author: 'Amitabh Dutta',
+    authorRole: 'Chief Career Architect, JOBKORO',
+    authorAvatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=200',
+    readTime: '6 min read',
+    views: 4820,
+    status: 'Published',
+    isFeatured: true,
+    image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1200',
+    summary: 'Discover how React 19, Cloud DevOps, AI Engineering, and Data Science are commanding top salary packages across Bengaluru, Hyderabad, Pune, Kolkata, and Delhi NCR.',
+    tags: ['IT Jobs', 'React', 'Cloud DevOps', 'AI Engineering', 'Salary Insights'],
+    content: `## The Evolving Landscape of Indian Tech Employment
+
+India's information technology and software services sector is undergoing a profound paradigm shift in 2026. While traditional full-stack web and backend engineering continue to maintain strong baseline demand, enterprise recruiters across major tech hubs like Bengaluru, Hyderabad, Pune, Gurugram, and Kolkata are actively placing substantial salary premiums on specialized competencies.
+
+Whether you are a fresh engineering graduate seeking your entry into software development or a mid-career professional aiming for a compensation jump into the ₹20L - ₹45L bracket, upskilling in high-leverage domains is no longer optional—it is a vital career catalyst.
+
+### 1. Generative AI Engineering & LLM Integration
+Companies are aggressively moving from experimentation to production-grade AI solutions. Engineers capable of architecting agentic workflows, implementing RAG (Retrieval-Augmented Generation) pipelines, and fine-tuning lightweight local models are enjoying 35-50% higher compensation packages compared to standard developers.
+
+### 2. Modern Full Stack Ecosystem (React 19 & Next.js)
+Frontend architecture has matured significantly. Indian enterprises require developers who understand concurrent rendering, server components, edge deployment, and micro-frontend architectures with rigorous TypeScript discipline.
+
+### 3. Cloud DevOps & Platform Engineering
+Cloud infrastructure costs and reliability remain boardroom priorities. Proficiencies in Kubernetes, Terraform, AWS multi-region setups, and automated CI/CD pipelines command average salary ranges of ₹18 LPA to ₹38 LPA for engineers with 3-6 years of experience.
+
+### 4. Data Engineering with Apache Spark & Snowflake
+Organizations generate terabytes of customer telemetry daily. Data engineers who can construct reliable ETL/ELT pipelines, govern data security, and optimize query latency are sought after by banks, fintech startups, and ecommerce giants.
+
+### 5. Cyber Security & Zero Trust Architecture
+With stringent data protection regulations in India and globally, DevSecOps and vulnerability assessment specialists are witnessing consistent 40% year-on-year growth in job requisitions.
+
+## Key Takeaways for Job Seekers
+- **Build Proof of Work:** Recruiters favor candidates with demonstrable GitHub repositories, live demo URLs, and technical writeups over generic resume claims.
+- **Focus on Business Impact:** When framing your achievements, emphasize latency reductions, cloud cost optimizations, or conversion improvements.
+- **Stay Adaptable:** Dedicate 4-5 hours weekly to exploring cutting-edge libraries and architectural benchmarks.`,
+    updatedAt: '2026-02-25',
+    publishedAt: '2026-02-25',
   },
   {
-    id: 'CNT-102',
-    title: 'How to Craft a Standout Resume for Indian Recruiters',
+    id: 'BLOG-2',
+    slug: 'how-to-craft-ats-friendly-resume-indian-recruiters',
+    title: 'How to Craft an ATS-Friendly Resume for Indian Recruiters',
     type: 'Blog',
-    author: 'Priya Sharma (HR Expert)',
-    status: 'Published',
-    updatedAt: '2026-02-10',
-    views: 8900,
     category: 'Resume Tips',
-    image: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&q=80&w=800',
-    content: 'Step-by-step guidance on formatting ATS-friendly resumes, quantifying work achievements, and showcasing relevant skills for top Indian companies.'
+    author: 'Priya Sharma',
+    authorRole: 'Senior HR Specialist & Talent Acquisition Lead',
+    authorAvatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200',
+    readTime: '5 min read',
+    views: 8920,
+    status: 'Published',
+    isFeatured: true,
+    image: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&q=80&w=1200',
+    summary: 'Step-by-step guidance on formatting ATS-compliant resumes, quantifying work achievements, and structuring keywords to pass corporate applicant tracking filters.',
+    tags: ['Resume Building', 'ATS', 'Interview Tips', 'Career Growth'],
+    content: `## Understanding Modern Applicant Tracking Systems (ATS)
+
+Did you know that over 75% of job applications in mid-to-large Indian companies never reach the eyes of a human recruiter? Instead, they are parsed and filtered by modern Applicant Tracking Systems (ATS) like Workday, Taleo, Greenhouse, and Darwinbox.
+
+If your resume includes complex tables, unusual fonts, multi-column layouts, or graphics, the parser may fail to decipher your qualifications, discarding your application before any screening interview.
+
+### The Golden Rules of ATS Formatting
+1. **Adopt a Single-Column Linear Hierarchy:** Avoid nested sidebars or dual-column floating text frames. ATS parsers read from top to bottom, left to right.
+2. **Use Standard Section Headers:** Stick to recognizable industry titles: 'Work Experience', 'Education', 'Technical Skills', 'Certifications', and 'Projects'.
+3. **Preserve Clean Typographic Styles:** Use universally available fonts such as Inter, Calibri, Roboto, or Arial at 10-12pt sizing.
+4. **Export in Clean PDF or DOCX:** Always verify that text is selectable and copy-pasteable before uploading.
+
+### The Power of Quantified Achievements (The XYZ Formula)
+Google recruiters popularized the classic formula: *Accomplished [X], as measured by [Y], by doing [Z]*. Contrast these two descriptions:
+- *Weak:* Responsible for developing web applications and fixing bugs.
+- *Strong:* Refactored 12 core API endpoints, reducing page load latency by 42% and enhancing monthly user retention across 150,000 active Indian users.
+
+### Tailoring Keywords from the Job Description
+Carefully review the job posting keywords. If the listing asks for 'PostgreSQL performance tuning', ensure your skills and bullet points explicitly incorporate those precise terms rather than vague generalities like 'database work'.`,
+    updatedAt: '2026-02-20',
+    publishedAt: '2026-02-20',
+  },
+  {
+    id: 'BLOG-3',
+    slug: 'mastering-technical-interview-complete-guide',
+    title: 'Mastering Technical Interviews: Complete Preparation Blueprint',
+    type: 'Blog',
+    category: 'Interview Prep',
+    author: 'Vikram Sengupta',
+    authorRole: 'Staff Engineer & Technical Hiring Coach',
+    authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200',
+    readTime: '7 min read',
+    views: 3450,
+    status: 'Published',
+    isFeatured: false,
+    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=1200',
+    summary: 'A structured roadmap covering data structures, real-world system design discussions, live coding demeanor, and behavioral storytelling techniques.',
+    tags: ['Interview Prep', 'Coding Rounds', 'System Design', 'Behavioral'],
+    content: `## Demystifying the Indian Tech Interview Loop
+
+Landing a coveted engineering role at high-growth Indian tech startups or multinational GCCs (Global Capability Centers) requires more than solving LeetCode problems in isolation. Hiring managers evaluate your communication clarity, tradeoff awareness, and collaborative problem-solving style.
+
+### 1. The Live Coding Round
+- **Think Out Loud:** Never jump into code immediately. Spend the initial 3-5 minutes clarifying requirements, edge cases, and bounds.
+- **State Time and Space Complexity:** Explicitly mention Big-O performance before and after drafting your solution.
+- **Write Modular, Clean Code:** Use meaningful variable names and handle edge cases like null values, empty collections, or boundary conditions.
+
+### 2. System Design Conversations
+For mid-to-senior engineers, system design is frequently the deciding factor. Structure your discussion with the standard progression:
+1. Functional & Non-Functional Requirements
+2. Capacity Estimation (QPS, Storage, Bandwidth)
+3. High-Level Architecture (Load Balancer, Microservices, Databases, Caching)
+4. Deep Dives into Bottlenecks & Failure Modes
+
+### 3. Mastering the STAR Method for Behavioral Rounds
+Prepare 4-5 well-structured behavioral stories using the **Situation, Task, Action, Result** model to articulate how you navigated difficult team disagreements, production outages, or tight project deadlines.`,
+    updatedAt: '2026-02-15',
+    publishedAt: '2026-02-15',
+  },
+  {
+    id: 'BLOG-4',
+    slug: 'salary-negotiation-tactics-indian-professionals-2026',
+    title: 'Salary Negotiation Strategies for Indian Professionals in 2026',
+    type: 'Blog',
+    category: 'Salary Trends',
+    author: 'Dr. Ananya Roy',
+    authorRole: 'Compensation & Talent Strategy Consultant',
+    authorAvatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&q=80&w=200',
+    readTime: '5 min read',
+    views: 6100,
+    status: 'Published',
+    isFeatured: false,
+    image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=1200',
+    summary: 'Actionable techniques to negotiate higher fixed CTC, performance bonuses, joining incentives, and ESOP grants without jeopardizing your job offer.',
+    tags: ['Salary Negotiation', 'Compensation', 'CTC Breakdown', 'Career Growth'],
+    content: `## Why Negotiation is an Essential Career Skill
+
+Many Indian professionals shy away from negotiating their job offers due to fear of appearing greedy or losing the offer altogether. However, corporate recruiters expect polite, evidence-backed counter-offers. A 10-15% increase at the time of joining compounds exponentially over your working career.
+
+### Deciphering the Indian CTC Structure
+Before discussing numbers, inspect the offer letter breakdown:
+- **Fixed Base Pay:** The guaranteed monthly component (most important for subsequent hikes).
+- **Variable / Performance Bonus:** Payout linked to personal and company targets.
+- **Joining / Retention Bonus:** One-time sign-on bonus, often with a 1-year clawback clause.
+- **ESOPs / Stock Units:** Equity grants with multi-year vesting schedules.
+
+### Best Practices for Negotiating
+1. **Anchor with Market Research:** Leverage compensation benchmarks across Jobkoro, AmbitionBox, and Glassdoor for your city and years of experience.
+2. **Express Gratitude & Enthusiasm First:** Validate your excitement about the role and company culture before initiating the counter-proposal.
+3. **Negotiate Multiple Levers:** If the company has a strict cap on fixed base salary, request a joining bonus, additional work-from-home allowances, or expedited performance review cycles.`,
+    updatedAt: '2026-02-12',
+    publishedAt: '2026-02-12',
+  },
+  {
+    id: 'BLOG-5',
+    slug: 'government-job-recruitment-calendar-strategy-2026',
+    title: 'Government Job Recruitment Calendar & Exam Strategy 2026',
+    type: 'Blog',
+    category: 'Govt Jobs',
+    author: 'Rajesh Kumar',
+    authorRole: 'Public Sector Competitive Exams Mentor',
+    authorAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200',
+    readTime: '8 min read',
+    views: 7890,
+    status: 'Published',
+    isFeatured: false,
+    image: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&q=80&w=1200',
+    summary: 'Comprehensive timeline, syllabus breakdowns, and preparation timetables for SSC CGL, Banking (IBPS/SBI), Railways (RRB), and State PSC examinations.',
+    tags: ['Govt Jobs', 'SSC CGL', 'IBPS Banking', 'State PSC', 'Competitive Exams'],
+    content: `## Navigating the 2026 Public Sector Job Opportunity Horizon
+
+Government and public sector employment in India continues to attract millions of aspirants due to unmatched job stability, pension security, healthcare provisions, and societal prestige.
+
+With computer-based tests (CBT) and normalized percentile metrics standardized across SSC, Banking, and Railway recruitment boards, strategic preparation with regular mock test analysis is the key to cracking cutoffs.
+
+### Major Examination Windows for 2026
+- **SSC CGL & CHSL:** Notification release in Spring with Tier-1 CBT in Summer.
+- **IBPS PO / Clerk & SBI PO:** Preliminary examinations slated between August and November.
+- **Railway Recruitment Board (RRB NTPC):** Mega recruitment cycles for technical and clerical posts across Indian railway divisions.
+- **West Bengal PSC (WBPSC Misc. & WBCS):** State administrative and municipal officer selections.
+
+### 4-Pillar Daily Preparation Strategy
+1. **Quantitative Aptitude & Arithmetic:** Master shortcut calculations, percentages, and data interpretation.
+2. **Reasoning Ability & Logic:** Practice syllogisms, seating arrangements, and analytical puzzles daily.
+3. **General English & Grammar:** Read national editorial columns and practice error detection rules.
+4. **Current Affairs & Static GK:** Review monthly gazettes and static history/geography modules.`,
+    updatedAt: '2026-02-08',
+    publishedAt: '2026-02-08',
+  },
+  {
+    id: 'BLOG-6',
+    slug: 'remote-vs-hybrid-vs-onsite-work-culture',
+    title: 'Remote vs Hybrid vs Onsite: Finding Your Ideal Work Model',
+    type: 'Blog',
+    category: 'Work Culture',
+    author: 'Sunita Bannerjee',
+    authorRole: 'Workplace Culture & Organizational Researcher',
+    authorAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
+    readTime: '5 min read',
+    views: 2940,
+    status: 'Published',
+    isFeatured: false,
+    image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=1200',
+    summary: 'Evaluating flexibility, mentorship access, daily commute trade-offs, and career advancement across modern Indian workplaces.',
+    tags: ['Remote Work', 'Hybrid Jobs', 'Work Life Balance', 'Productivity'],
+    content: `## The Modern Indian Workplace Dilemma
+
+The Indian corporate sector has largely settled into diverse operational paradigms post-2024. While certain technology companies have embraced 100% remote flexibility, others mandate 2-3 days in office under structured hybrid frameworks.
+
+### Evaluating the Pros and Cons
+
+#### Remote Work
+- **Pros:** Saves 2-3 hours of strenuous daily commute in congested cities like Mumbai or Bengaluru; allows living in lower-cost Tier-2/Tier-3 hometowns.
+- **Cons:** Risk of blurred personal-work boundaries; less organic visibility with leadership.
+
+#### Hybrid Model
+- **Pros:** Best of both worlds; concentrated collaborative whiteboard sessions and social camaraderie combined with quiet home focus days.
+- **Cons:** Requires residing near major corporate hubs with associated rental overheads.
+
+### Which Environment Matches Your Career Stage?
+Early-career freshers often accelerate their technical problem-solving by sitting beside senior engineers in an office setting. Experienced senior contributors with well-defined deliverables frequently experience higher productivity in deep-work remote environments.`,
+    updatedAt: '2026-02-05',
+    publishedAt: '2026-02-05',
   },
   {
     id: 'CNT-103',
