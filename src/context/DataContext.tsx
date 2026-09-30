@@ -102,6 +102,7 @@ interface DataContextType {
   deleteBlog: (id: string) => Promise<void>;
   incrementBlogViews: (idOrSlug: string) => void;
   fetchBlogs: () => Promise<void>;
+  uploadBlogImage: (file: File) => Promise<{ status: string; message: string; url: string; fileName: string; filePath: string } | null>;
 
   // Plan & Payment actions
   addPlan: (plan: Omit<PlanItem, 'id' | 'activeSubscribers'>) => void;
@@ -696,6 +697,16 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     api.getBlog(cleanId).catch(() => {});
   };
 
+  const uploadBlogImage = async (file: File) => {
+    try {
+      const res = await api.uploadBlogImage(file);
+      return res;
+    } catch (err) {
+      console.error('[DataContext] Failed to upload blog image:', err);
+      throw err;
+    }
+  };
+
   // Content Handlers
   const addContentItem = (itemData: Omit<ContentItem, 'id' | 'updatedAt'>) => {
     if (itemData.type === 'Blog') {
@@ -853,6 +864,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         deleteBlog,
         incrementBlogViews,
         fetchBlogs,
+        uploadBlogImage,
         addPlan,
         updatePlan,
         deletePlan,

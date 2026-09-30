@@ -21,6 +21,7 @@ import {
   XCircle,
   FileCheck,
   Building,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 export const ModalHandler: React.FC = () => {
@@ -48,6 +49,7 @@ export const ModalHandler: React.FC = () => {
     addBlog,
     updateBlog,
     deleteBlog,
+    uploadBlogImage,
     addContentItem,
     updateContentItem,
     deleteContentItem,
@@ -59,6 +61,8 @@ export const ModalHandler: React.FC = () => {
   const [step, setStep] = useState<number>(1);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [resumeUploading, setResumeUploading] = useState<boolean>(false);
+  const [blogImageUploading, setBlogImageUploading] = useState<boolean>(false);
+  const [blogImageUploadSuccess, setBlogImageUploadSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const handleClose = () => {
@@ -69,7 +73,43 @@ export const ModalHandler: React.FC = () => {
     setStep(1);
     setResumeFile(null);
     setResumeUploading(false);
+    setBlogImageUploading(false);
+    setBlogImageUploadSuccess(null);
     setIsSubmitting(false);
+  };
+
+  const handleBlogImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (JPEG, PNG, WebP, SVG, AVIF).');
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Image size exceeds 10MB limit.');
+      return;
+    }
+
+    setBlogImageUploading(true);
+    setBlogImageUploadSuccess(null);
+    try {
+      const res = await uploadBlogImage(file);
+      if (res && res.url) {
+        setFormData((prev: any) => ({
+          ...prev,
+          image: res.url,
+        }));
+        setBlogImageUploadSuccess(`Saved to backend: ${res.fileName || file.name}`);
+        showToast('Blog image uploaded and saved in backend/public/uploads/blog!');
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to upload blog image to backend server.');
+    } finally {
+      setBlogImageUploading(false);
+      e.target.value = '';
+    }
   };
 
   if (!modalType) return null;
@@ -2056,44 +2096,156 @@ export const ModalHandler: React.FC = () => {
               </div>
             </div>
 
-            {/* Cover Image & Presets */}
-            <div className="space-y-2">
-              <label className="block text-[11px] font-bold text-slate-300">
-                Featured Cover Image URL
-              </label>
-              <input
-                type="url"
-                value={
-                  formData.image !== undefined
-                    ? formData.image
-                    : selectedModalItem?.image ||
-                      'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1200'
-                }
-                onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                placeholder="https://images.unsplash.com/..."
-                className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 outline-none focus:border-orange-500 text-xs font-mono"
-              />
+            {/* Cover Image & File Upload */}
+            <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-200">
+                    Featured Cover Image <span className="text-rose-400">*</span>
+                  </label>
+                  <p className="text-[10px] text-slate-400">
+                    Upload an image file directly (stored in <code className="text-orange-400 font-mono">backend/public/uploads/blog</code>) or enter a custom URL.
+                  </p>
+                </div>
+                {(formData.image || selectedModalItem?.image) && (
+                  <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                    <CheckCircle2 className="w-3 h-3" /> Image Active
+                  </span>
+                )}
+              </div>
 
-              {/* Quick Image Presets */}
-              <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                <span className="text-[10px] text-slate-500 font-semibold">Quick image presets:</span>
-                {[
-                  { label: 'IT & Code', url: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1200' },
-                  { label: 'Resume', url: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&q=80&w=1200' },
-                  { label: 'Interview', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=1200' },
-                  { label: 'Salary/Money', url: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=1200' },
-                  { label: 'Govt Exam', url: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&q=80&w=1200' },
-                  { label: 'Office/Remote', url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=1200' },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setFormData({ ...formData, image: preset.url })}
-                    className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] font-semibold transition-colors"
+              {/* Upload Drop/Pick Area + Live Preview */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                {/* File Upload Trigger */}
+                <div className="sm:col-span-8">
+                  <input
+                    type="file"
+                    id="blog_cover_image_file_input"
+                    accept="image/*"
+                    onChange={handleBlogImageFileChange}
+                    className="hidden"
+                  />
+                  <label
+                    htmlFor="blog_cover_image_file_input"
+                    className={`flex items-center gap-3 p-3 rounded-xl border-2 border-dashed cursor-pointer transition-all ${
+                      blogImageUploading
+                        ? 'border-orange-500/50 bg-orange-500/10 opacity-70 pointer-events-none'
+                        : 'border-slate-700 hover:border-orange-500/60 bg-slate-900/60 hover:bg-slate-900 text-slate-300 hover:text-white'
+                    }`}
                   >
-                    {preset.label}
-                  </button>
-                ))}
+                    {blogImageUploading ? (
+                      <>
+                        <Loader2 className="w-5 h-5 text-orange-400 animate-spin shrink-0 ml-1" />
+                        <div className="text-left">
+                          <p className="text-xs font-bold text-orange-400">Uploading image to backend...</p>
+                          <p className="text-[10px] text-slate-400">Saving into backend/public/uploads/blog</p>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="w-9 h-9 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 shrink-0">
+                          <Upload className="w-4 h-4" />
+                        </div>
+                        <div className="text-left">
+                          <p className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                            Choose or Drop Blog Image File
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400 font-semibold uppercase">Upload</span>
+                          </p>
+                          <p className="text-[10px] text-slate-400">
+                            PNG, JPG, WebP, SVG, AVIF (Max 10MB)
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </label>
+                  {blogImageUploadSuccess && (
+                    <p className="text-[10px] text-emerald-400 mt-1.5 font-medium flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+                      <span>{blogImageUploadSuccess}</span>
+                    </p>
+                  )}
+                </div>
+
+                {/* Cover Image Thumbnail Preview */}
+                <div className="sm:col-span-4 flex items-center justify-center">
+                  {(formData.image || selectedModalItem?.image) ? (
+                    <div className="relative group w-full h-20 rounded-xl overflow-hidden border border-slate-800 bg-slate-900 shadow-inner">
+                      <img
+                        src={formData.image || selectedModalItem?.image}
+                        alt="Blog Cover Preview"
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src =
+                            'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=600';
+                        }}
+                      />
+                      <div className="absolute inset-0 bg-slate-950/40 flex items-end p-1.5">
+                        <span className="text-[9px] font-bold text-white bg-slate-950/80 px-1.5 py-0.5 rounded backdrop-blur-xs truncate max-w-full">
+                          {(formData.image || selectedModalItem?.image || '').includes('/uploads/blog/')
+                            ? 'Backend File'
+                            : 'Preview'}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="w-full h-20 rounded-xl border border-slate-800 bg-slate-900/40 flex flex-col items-center justify-center text-slate-600 text-[10px]">
+                      <ImageIcon className="w-5 h-5 mb-1 opacity-50" />
+                      <span>No Image Selected</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Cover Image URL Input & Presets */}
+              <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
+                <div className="flex items-center justify-between">
+                  <label className="block text-[10px] font-bold text-slate-400">
+                    Featured Cover Image URL / Path
+                  </label>
+                  <span className="text-[9px] text-slate-500 font-mono">
+                    Auto-populated on upload
+                  </span>
+                </div>
+                <input
+                  type="url"
+                  value={
+                    formData.image !== undefined
+                      ? formData.image
+                      : selectedModalItem?.image ||
+                        'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1200'
+                  }
+                  onChange={(e) => {
+                    setFormData({ ...formData, image: e.target.value });
+                    setBlogImageUploadSuccess(null);
+                  }}
+                  placeholder="http://localhost:8000/uploads/blog/..."
+                  className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 outline-none focus:border-orange-500 text-xs font-mono"
+                />
+
+                {/* Quick Image Presets */}
+                <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                  <span className="text-[10px] text-slate-500 font-semibold">Quick image presets:</span>
+                  {[
+                    { label: 'IT & Code', url: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=1200' },
+                    { label: 'Resume', url: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&q=80&w=1200' },
+                    { label: 'Interview', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=1200' },
+                    { label: 'Salary/Money', url: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=1200' },
+                    { label: 'Govt Exam', url: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&q=80&w=1200' },
+                    { label: 'Office/Remote', url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=1200' },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setFormData({ ...formData, image: preset.url });
+                        setBlogImageUploadSuccess(null);
+                      }}
+                      className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] font-semibold transition-colors"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 

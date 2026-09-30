@@ -173,6 +173,11 @@ export const api = {
   updateBlog: (id: string, data: any) => apiRequest<{ status: string; message: string; data: any }>(`/blogs/${id}`, 'PUT', data),
   deleteBlog: (id: string) => apiRequest<{ status: string; message: string }>(`/blogs/${id}`, 'DELETE'),
   getBlogCategories: () => apiRequest<{ status: string; data: { category: string; count: number }[] }>('/blogs/categories'),
+  uploadBlogImage: (file: File) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    return apiRequest<{ status: string; message: string; url: string; fileName: string; filePath: string }>('/blogs/upload-image', 'POST', formData);
+  },
 
   // Content resource
   getContent: (type: string) => apiRequest(`/content/${type}`),

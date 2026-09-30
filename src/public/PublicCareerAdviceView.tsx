@@ -9,7 +9,6 @@ import {
   Calendar,
   Sparkles,
   ArrowRight,
-  TrendingUp,
   SlidersHorizontal,
   Settings,
   Mail,
@@ -93,7 +92,7 @@ export const PublicCareerAdviceView: React.FC = () => {
           </div>
 
           {/* Quick Admin Control Link if Super Admin */}
-          {adminUser && (adminUser.role === 'Super Admin' || adminUser.role === 'Admin') && (
+          {adminUser && (adminUser.role === 'Super Admin' || (adminUser.role as string) === 'Admin') && (
             <div className="inline-flex items-center gap-2 pt-1">
               <button
                 onClick={() => {

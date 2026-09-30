@@ -17,12 +17,9 @@ import {
   Plus,
   ExternalLink,
   Sparkles,
-  TrendingUp,
   CheckCircle,
   FileEdit,
-  Clock,
   Layers,
-  Filter,
 } from 'lucide-react';
 
 import { useData } from '../../context/DataContext';

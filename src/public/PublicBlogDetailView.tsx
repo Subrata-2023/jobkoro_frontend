@@ -8,7 +8,6 @@ import {
   Clock,
   Eye,
   Share2,
-  Bookmark,
   Check,
   MessageCircle,
   Briefcase,
